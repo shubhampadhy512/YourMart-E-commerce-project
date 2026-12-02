@@ -2,6 +2,64 @@ const mongoose = require("mongoose")
 const jwt = require("jsonwebtoken")
 const bcrypt = require("bcryptjs");
 
+const salesRoleRequestSchema = new mongoose.Schema({
+    status: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+        required: true,
+    },
+    businessName: {
+        type: String,
+        required: true,
+        trim: true,
+        minlength: 3,
+        maxlength: 60,
+    },
+    productCategory: {
+        type: String,
+        enum: ["", "Electronics", "Fashion", "Home", "Beauty", "Sports", "Books", "Toys", "Food & Grocery", "Other"],
+        default: "",
+    },
+    message: {
+        type: String,
+        trim: true,
+        maxlength: 300,
+        default: "",
+    },
+    contactPhone: {
+        type: String,
+        trim: true,
+        maxlength: 32,
+        default: "",
+    },
+    agreedToSellerGuidelines: {
+        type: Boolean,
+        required: true,
+        validate: {
+            validator: (value) => value === true,
+            message: "Seller guidelines must be accepted.",
+        },
+    },
+    requestedAt: {
+        type: Date,
+        required: true,
+    },
+    reviewedAt: {
+        type: Date,
+        default: null,
+    },
+    reviewedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+    },
+    reviewNote: {
+        type: String,
+        trim: true,
+        maxlength: 500,
+        default: "",
+    },
+}, { _id: false });
 
 const userSchema = new mongoose.Schema({
     username: {
@@ -36,6 +94,14 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ["admin", "sales_person", "user"],
         default: "user"
+    },
+    isBlocked: {
+        type: Boolean,
+        default: false,
+    },
+    salesRoleRequest: {
+        type: salesRoleRequestSchema,
+        default: undefined,
     },
     refreshToken: {
         type: String

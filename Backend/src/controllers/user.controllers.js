@@ -1,9 +1,10 @@
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const asyncHandler = require("../utils/asyncHandler.js")
 const User = require("../models/user.model.js")
 const { sendOtp } = require("../utils/sendotp.js");
 const OtpSchema = require("../models/OtpSchema.js");
-const { Invitation, Connection } = require("../models/InvitationSchema.js")
+const Notification = require("../models/notification.js");
 
 // One cookie options object used everywhere (set + clear must match)
 const cookieOptions = {
@@ -221,6 +222,12 @@ const loginUser = asyncHandler(async (req, res, next) => {
         })
     }
 
+    if (finduser.isBlocked) {
+        return res.status(403).json({
+            message: "This account has been blocked. Contact an administrator."
+        })
+    }
+
     const { accessToken, refreshToken } = await generateAccessandRefreshToken(finduser._id)
 
     const loggedUser = await User.findById(finduser._id)
@@ -427,110 +434,6 @@ const ResetPassword = asyncHandler(async (req, res) => {
     })
 })
 
-const FindStoremanOrMerchant = asyncHandler(async (req, res, next) => {
-
-    const { searched } = req.query
-    if (!searched) {
-        return res.status(400).json({
-            message: "Not found anything"
-        })
-    }
-    const regx = new RegExp(
-        searched.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        "i"
-    );
-    const { role } = req.user
-    const oppositeRole = role === "merchant" ? "storeman" : "merchant";
-    const data = await User.find({
-        role: oppositeRole,
-        username: regx
-    }).sort({ username: 1 }).limit(5).select("-password -refreshToken -email -phonenumber")
-
-    if (data.length === 0) {
-        return res.status(400).json({
-            message: "Not found anything"
-        })
-    }
-
-    const result = await Promise.all(
-        data.map(async (user) => {
-            const invitation = await Invitation.findOne({
-                userId: req.user._id,
-                receive_id: user._id
-            })
-                .sort({ updatedAt: -1 })
-                .select("status");
-
-            return {
-                ...user.toObject(),
-                status: invitation?.status || ""
-            };
-        })
-    );
-
-    const filterresult = (
-        await Promise.all(
-            result.map(async (user) => {
-                const data = await Connection.findOne({
-                    merchantId: user._id
-                });
-
-                if (!data) {
-                    return user;
-                }
-
-                return null;
-            })
-        )
-    ).filter(user => user !== null);
-
-
-    return res.status(201).json({
-        message: 'This is search based on role',
-        info: filterresult
-    })
-})
-
-
-const getMerchantdetails = asyncHandler(async (req, res) => {
-    const { _id } = req.user
-
-    if (!_id) {
-        return res.status(400).json({
-            message: 'User not found'
-        })
-    }
-
-    const merchants = await Connection.find({
-        storemanID: _id
-    })
-    if (!merchants) {
-        return res.status(401).json({
-            message: 'There is not data'
-        })
-    }
-
-    const merchantsdetails = await Promise.all(
-        merchants.map(async (user) => {
-            const invitation = await User.findOne({
-                _id: user.merchantId
-            })
-                .sort({ updatedAt: -1 })
-                .select("username phonenumber");
-
-            return {
-                ...user.toObject(),
-                username: invitation?.username || "",
-                phonenumber: invitation?.phonenumber || ""
-            };
-        })
-    );
-    return res.status(200).json({
-        message: 'This details',
-        body: merchantsdetails
-    })
-})
-
 const getUserdetails = asyncHandler(async (req, res) => {
     const { _id } = req.user
 
@@ -579,6 +482,220 @@ const UpdateUserData = asyncHandler(async (req, res) => {
     })
 })
 
+const getSalesRoleRequest = asyncHandler(async (req, res) => {
+    return res.status(200).json({
+        request: req.user.salesRoleRequest || null,
+    });
+});
+
+const createSalesRoleRequest = asyncHandler(async (req, res) => {
+    const {
+        businessName,
+        productCategory = "",
+        message = "",
+        contactPhone = "",
+        agreedToSellerGuidelines,
+    } = req.body || {};
+    const normalizedBusinessName = typeof businessName === "string" ? businessName.trim() : "";
+    const allowedCategories = [
+        "",
+        "Electronics",
+        "Fashion",
+        "Home",
+        "Beauty",
+        "Sports",
+        "Books",
+        "Toys",
+        "Food & Grocery",
+        "Other",
+    ];
+
+    if (normalizedBusinessName.length < 3 || normalizedBusinessName.length > 60) {
+        return res.status(400).json({
+            message: "Shop or business name must be between 3 and 60 characters.",
+        });
+    }
+    if (typeof productCategory !== "string" || !allowedCategories.includes(productCategory)) {
+        return res.status(400).json({ message: "Choose a valid product category." });
+    }
+    if (typeof message !== "string" || message.length > 300) {
+        return res.status(400).json({
+            message: "Reason for selling must be 300 characters or fewer.",
+        });
+    }
+    if (typeof contactPhone !== "string" || contactPhone.length > 32) {
+        return res.status(400).json({
+            message: "Contact phone must be 32 characters or fewer.",
+        });
+    }
+    if (agreedToSellerGuidelines !== true) {
+        return res.status(400).json({
+            message: "You must agree to the seller guidelines before submitting.",
+        });
+    }
+
+    const admins = await User.find({ role: "admin" }).select("_id").lean();
+    if (admins.length === 0) {
+        return res.status(503).json({
+            message: "No administrator is available to receive seller access requests.",
+        });
+    }
+
+    const request = {
+        status: "pending",
+        businessName: normalizedBusinessName,
+        productCategory,
+        message: message.trim(),
+        contactPhone: contactPhone.trim(),
+        agreedToSellerGuidelines: true,
+        requestedAt: new Date(),
+        reviewedAt: null,
+        reviewedBy: null,
+        reviewNote: "",
+    };
+    const user = await User.findOneAndUpdate(
+        {
+            _id: req.user._id,
+            role: "user",
+            "salesRoleRequest.status": { $ne: "pending" },
+        },
+        { $set: { salesRoleRequest: request } },
+        { new: true, runValidators: true }
+    ).select("_id salesRoleRequest");
+
+    if (!user) {
+        const currentUser = await User.findById(req.user._id).select("role salesRoleRequest.status");
+        if (!currentUser) {
+            return res.status(404).json({ message: "Account not found." });
+        }
+        if (currentUser.role !== "user") {
+            return res.status(409).json({ message: "Only customer accounts can request seller access." });
+        }
+        return res.status(409).json({ message: "You already have a pending seller access request." });
+    }
+
+    try {
+        await Notification.insertMany(admins.map((admin) => ({
+            senderId: req.user._id,
+            sendername: req.user.username,
+            receiverId: admin._id,
+            message: `${req.user.username} requested seller access.`,
+            type: "SalesRoleRequest",
+            isRead: false,
+        })));
+    } catch (error) {
+        const notificationError = new Error(
+            "The seller access request was saved, but its admin notification could not be created."
+        );
+        notificationError.statusCode = 500;
+        notificationError.cause = error;
+        throw notificationError;
+    }
+
+    return res.status(201).json({
+        message: "Seller access request sent to the admin.",
+        request: user.salesRoleRequest,
+    });
+});
+
+const listSalesRoleRequests = asyncHandler(async (req, res) => {
+    const status = req.query.status || "pending";
+    if (!["pending", "approved", "rejected", "all"].includes(status)) {
+        return res.status(400).json({
+            message: "Status must be pending, approved, rejected, or all.",
+        });
+    }
+
+    const filter = status === "all"
+        ? { "salesRoleRequest.status": { $in: ["pending", "approved", "rejected"] } }
+        : { "salesRoleRequest.status": status };
+    const accounts = await User.find(filter)
+        .select("_id username email role salesRoleRequest")
+        .sort({ "salesRoleRequest.requestedAt": 1 })
+        .lean();
+
+    return res.status(200).json({
+        requests: accounts.map((account) => ({
+            userId: account._id,
+            username: account.username,
+            email: account.email,
+            role: account.role,
+            ...account.salesRoleRequest,
+        })),
+    });
+});
+
+const markSalesRoleRequestNotificationsRead = asyncHandler(async (req, res) => {
+    const result = await Notification.updateMany(
+        {
+            receiverId: req.user._id,
+            type: "SalesRoleRequest",
+            isRead: false,
+        },
+        { $set: { isRead: true } }
+    );
+
+    return res.status(200).json({
+        message: "Seller access notifications marked as read.",
+        modifiedCount: result.modifiedCount,
+    });
+});
+
+const reviewSalesRoleRequest = asyncHandler(async (req, res) => {
+    const { userId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return res.status(400).json({ message: "Invalid account id." });
+    }
+
+    const { decision, reviewNote = "" } = req.body || {};
+    if (!["approve", "reject"].includes(decision)) {
+        return res.status(400).json({ message: "Decision must be approve or reject." });
+    }
+    if (typeof reviewNote !== "string" || reviewNote.length > 500) {
+        return res.status(400).json({ message: "Review note must be 500 characters or fewer." });
+    }
+
+    const nextStatus = decision === "approve" ? "approved" : "rejected";
+    const update = {
+        "salesRoleRequest.status": nextStatus,
+        "salesRoleRequest.reviewedAt": new Date(),
+        "salesRoleRequest.reviewedBy": req.user._id,
+        "salesRoleRequest.reviewNote": reviewNote.trim(),
+    };
+    if (decision === "approve") update.role = "sales_person";
+
+    const account = await User.findOneAndUpdate(
+        {
+            _id: userId,
+            role: "user",
+            "salesRoleRequest.status": "pending",
+        },
+        { $set: update },
+        { new: true, runValidators: true }
+    ).select("_id username email role salesRoleRequest");
+
+    if (!account) {
+        const existingAccount = await User.findById(userId).select("_id role salesRoleRequest.status");
+        if (!existingAccount) {
+            return res.status(404).json({ message: "Account not found." });
+        }
+        return res.status(409).json({ message: "This account has no pending seller access request." });
+    }
+
+    return res.status(200).json({
+        message: decision === "approve"
+            ? "Seller access approved."
+            : "Seller access request rejected.",
+        user: {
+            id: account._id,
+            username: account.username,
+            email: account.email,
+            role: account.role,
+        },
+        request: account.salesRoleRequest,
+    });
+});
+
 
 module.exports = {
     registerUser,
@@ -586,12 +703,15 @@ module.exports = {
     loginUser,
     logoutUser,
     refreshAccesstoken,
-    FindStoremanOrMerchant,
     resendOtp,
     ResetPassword,
     Changepass_validateEmail,
     VerifyOtp,
-    getMerchantdetails,
     getUserdetails,
-    UpdateUserData
+    UpdateUserData,
+    getSalesRoleRequest,
+    createSalesRoleRequest,
+    listSalesRoleRequests,
+    markSalesRoleRequestNotificationsRead,
+    reviewSalesRoleRequest,
 }

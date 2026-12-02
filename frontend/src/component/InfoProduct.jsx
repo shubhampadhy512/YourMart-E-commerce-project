@@ -1,139 +1,136 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { addTocart } from '../features/yourCart';
+import { useState } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { addTocart } from "../features/yourCart";
 import "./InfoProduct.css";
 
 function InfoProduct() {
     const dispatch = useDispatch();
-    // Using your existing selector
-    const selector = useSelector(state => state.info.selectedItem);
-    // States for local interaction
-    const [quantity, setQuantity] = useState(1);
-    const [mainImage, setMainImage] = useState("");
+    const product = useSelector((state) => state.info.selectedItem);
+    const [quantitySelection, setQuantitySelection] = useState({ productId: null, value: 1 });
+    const [imageSelection, setImageSelection] = useState(null);
+    const productId = product?._id ?? product?.id;
+    const stockValue = Number(product?.stock ?? 0);
+    const availableStock = Number.isFinite(stockValue) ? Math.max(0, stockValue) : 0;
+    const productImages = product?.images?.length
+        ? product.images
+        : product?.thumbnail
+            ? [product.thumbnail]
+            : [];
+    const firstImage = productImages[0] || "";
+    const quantity = quantitySelection.productId === productId
+        ? Math.min(quantitySelection.value, availableStock)
+        : availableStock > 0 ? 1 : 0;
+    const mainImage = imageSelection?.productId === productId
+        && productImages.includes(imageSelection.value)
+        ? imageSelection.value
+        : firstImage;
+    const quantityOptions = Array.from(
+        { length: Math.min(availableStock, 10) },
+        (_, index) => index + 1
+    );
 
-    // Sync main image when selector changes
-    useEffect(() => {
-        if (selector) {
-            setMainImage(selector.thumbnail);
-            setQuantity(1); // Reset quantity when looking at a new product
-        }
-    }, [selector]);
+    if (!product) return <div className="loader">No product selected.</div>;
 
-    if (!selector) return <div className="loader">No product selected.</div>;
-
-    // Logic: Calculate total price based on quantity
-    const itemPrice = (selector.price * quantity).toFixed(2);
-
-    const handdetails = () => {
-        dispatch(addTocart({ ...selector, quantity,itemPrice},itemPrice));
+    const totalPrice = (Number(product.price) * quantity).toFixed(2);
+    const handleAddToCart = () => {
+        if (quantity < 1 || quantity > availableStock) return;
+        dispatch(addTocart({ ...product, quantity, itemPrice: totalPrice }));
     };
 
     return (
-        <div className="amazon-container">
-            <div className='main-layout'>
-
-                {/* 1. Left: Image Gallery (Uses selector.images) */}
-                <div className='image-section'>
-                    <div className='thumbnails'>
-                        {/* If images array exists, map it; otherwise show thumbnail */}
-                        {(selector.images || [selector.thumbnail]).map((img, index) => (
-                            <img
-                                key={index}
-                                src={img}
-                                alt={`view-${index}`}
-                                className={mainImage === img ? 'thumb-active' : ''}
-                                onClick={() => setMainImage(img)}
-                            />
-                        ))}
-                    </div>
-                    <div className='main-img-container'>
-                        <img src={mainImage} alt={selector.title} />
-                    </div>
-                </div>
-
-                {/* 2. Middle: Info Section */}
-                <div className='info-section'>
-                    <span className="brand-link">Visit the {selector.brand || 'Store'}</span>
-                    <h1 className="product-title">{selector.title}</h1>
-                    <div className="rating-row">
-                        <span className="stars">
-                            {"★".repeat(Math.round(selector.rating || 0))}
-                            {"☆".repeat(5 - Math.round(selector.rating || 0))}
-                        </span>
-                        <span className="rating-count">{selector.rating} ratings | 100+ answered questions</span>
-                    </div>
-
-                    <hr />
-
-                    <div className="price-area">
-                        <div className="discount-tag">Limited time deal</div>
-                        <div className="price-row-main">
-                            <span className="off-percent">-{selector.discountPercentage}%</span>
-                            <span className="currency">$</span>
-                            <span className="price-val">{selector.price}</span>
-                        </div>
-                        <p className="mrp">M.R.P.: <span className="strike">${(selector.price * 1.3).toFixed(2)}</span></p>
-                    </div>
-
-                    <div className="description">
-                        <h3>About this item</h3>
-                        <p>{selector.description}</p>
-                    </div>
-                </div>
-
-                {/* 3. Right: Buy Box (Multiplies Price x Quantity) */}
-                <div className='buy-box'>
-                    <div className="total-price-display">
-                        <span className="currency-small">$</span>
-                        <span className="total-amount">{itemPrice}</span>
-                    </div>
-
-                    <p className="delivery-text">FREE delivery <b>Monday, Jan 20</b>. Order within 5 hrs.</p>
-                    <h3 className="stock-status">In Stock</h3>
-
-                    <div className="qty-row">
-                        <label>Qty:</label>
-                        <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
-                            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
-                                <option key={n} value={n}>{n}</option>
+        <main className="amazon-container">
+            <div className="main-layout">
+                <section className="image-section" aria-label="Product images">
+                    {productImages.length > 1 && (
+                        <div className="thumbnails">
+                            {productImages.map((image, index) => (
+                                <button
+                                    aria-label={`View product image ${index + 1}`}
+                                    className={mainImage === image ? "thumb-active" : ""}
+                                    key={image}
+                                    onClick={() => setImageSelection({ productId, value: image })}
+                                    type="button"
+                                >
+                                    <img alt="" src={image} />
+                                </button>
                             ))}
+                        </div>
+                    )}
+                    <div className="main-img-container">
+                        {mainImage ? (
+                            <img alt={product.title} src={mainImage} />
+                        ) : (
+                            <div className="product-detail-placeholder" aria-hidden="true">YourMart</div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="info-section">
+                    <span className="brand-link">{product.category || "Product"}</span>
+                    <h1 className="product-title">{product.title}</h1>
+                    <p className="product-seller">Sold by {product.brand || "YourMart seller"}</p>
+                    <hr />
+                    <div className="price-area">
+                        <div className="price-row-main">
+                            <span className="currency">₹</span>
+                            <span className="price-val">{Number(product.price).toLocaleString("en-IN")}</span>
+                        </div>
+                    </div>
+                    <div className="description">
+                        <h2>About this item</h2>
+                        <p>{product.description || "No description has been provided for this product."}</p>
+                    </div>
+                </section>
+
+                <aside className="buy-box" aria-label="Purchase options">
+                    <div className="total-price-display">
+                        <span className="currency-small">₹</span>
+                        <span className="total-amount">{Number(totalPrice).toLocaleString("en-IN")}</span>
+                    </div>
+                    <p className={`stock-status${availableStock === 0 ? " is-out-of-stock" : ""}`}>
+                        {availableStock > 0
+                            ? `${availableStock} remaining`
+                            : "Out of stock"}
+                    </p>
+                    <div className="qty-row">
+                        <label htmlFor="product-quantity">Quantity:</label>
+                        <select
+                            disabled={availableStock === 0}
+                            id="product-quantity"
+                            onChange={(event) => setQuantitySelection({
+                                productId,
+                                value: Number(event.target.value),
+                            })}
+                            value={quantity}
+                        >
+                            {availableStock === 0
+                                ? <option value={0}>0 available</option>
+                                : quantityOptions.map((option) => (
+                                    <option key={option} value={option}>{option}</option>
+                                ))}
                         </select>
                     </div>
-
-                    <div className="action-buttons">
-                        <button className="add-cart-btn" onClick={handdetails}>Add to Cart</button>
-                        <button className="buy-now-btn">Buy Now</button>
-                    </div>
-
+                    <button
+                        className="add-cart-btn"
+                        disabled={availableStock === 0}
+                        onClick={handleAddToCart}
+                        type="button"
+                    >
+                        {availableStock === 0 ? "Unavailable" : "Add to Cart"}
+                    </button>
                     <div className="footer-info">
-                        <p>Ships from <b>Amazon</b></p>
-                        <p>Sold by <b>{selector.brand || 'Retailer'}</b></p>
+                        <p>Sold by <b>{product.brand || "YourMart seller"}</b></p>
+                        <p>Category <b>{product.category || "Other"}</b></p>
                     </div>
-                </div>
+                </aside>
             </div>
 
-            {/* 4. Bottom: Reviews Section (Dynamic from selector) */}
-            <div className="review-section">
+            <section className="review-section">
                 <hr />
                 <h2>Customer reviews</h2>
-                {selector.reviews?.length > 0 ? (
-                    selector.reviews.map((rev, i) => (
-                        <div key={i} className="review-card">
-                            <div className="user-profile">
-                                <div className="user-avatar">{rev.reviewerName.charAt(0)}</div>
-                                <strong>{rev.reviewerName}</strong>
-                            </div>
-                            <div className="review-rating">
-                                {"★".repeat(rev.rating)} <b>Verified Purchase</b>
-                            </div>
-                            <p className="review-text">{rev.comment}</p>
-                        </div>
-                    ))
-                ) : (
-                    <p className="no-reviews">No customer reviews yet.</p>
-                )}
-            </div>
-        </div>
+                <p className="no-reviews">Reviews are not available for this product yet.</p>
+            </section>
+        </main>
     );
 }
 

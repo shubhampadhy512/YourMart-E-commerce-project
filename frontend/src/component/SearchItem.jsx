@@ -1,139 +1,118 @@
-import React from 'react'
-import { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux'
-import { infoItem } from '../features/infoItem';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { getAllCatalogProducts, normalizeCatalogProduct } from "../lib/catalogProducts";
+import { infoItem } from "../features/infoItem";
 import "./SearchItem.css";
+
+const formatPrice = (price) => new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+}).format(Number(price));
+
 function SearchItem() {
-  const cat = useSelector(state => state.info.typesofproduct);
-  // console.log(cat);
-  const [items, setItem] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
+    const searchTerm = useSelector((state) => state.info.typesofproduct);
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const query = typeof searchTerm === "string" ? searchTerm.trim() : "";
 
-  useEffect(() => {
-    const fetchdata = async () => {
-      try {
-        const res = await fetch(`https://dummyjson.com/products/category/${cat}`);
-        const data = await res.json();
-        console.log(data);
-        if (data.total == 0) setNotFound(true);
-        const out = [{ cate: cat, products: data.products }];
-        const temp = {};
-        out.forEach((element, index) => {
-          temp[index] = element;
-        });
+    useEffect(() => {
+        if (!query) return undefined;
 
-        setItem(temp);
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching products:", err);
-        setLoading(false);
-      }
+        const controller = new AbortController();
+        getAllCatalogProducts({ keyword: query }, controller.signal)
+            .then((catalogProducts) => {
+                setProducts(catalogProducts.map(normalizeCatalogProduct));
+                setError("");
+            })
+            .catch((requestError) => {
+                if (requestError.name === "AbortError") return;
+                setError(requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to search the product catalog.");
+                setProducts([]);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
+
+        return () => controller.abort();
+    }, [query]);
+
+    const openProduct = (product) => {
+        dispatch(infoItem(product));
+        navigate("/infoproduct");
     };
 
-    fetchdata();
-  }, [cat]);
+    if (!query) {
+        return (
+            <main className="home-wrapper">
+                <p className="catalog-feedback" role="status">Search for a product or category to see results.</p>
+            </main>
+        );
+    }
 
-  const handleInfo = (e) => {
-    // console.log(e);
-    dispatch(infoItem(e));
-    navigate("/infoproduct");
+    if (loading) {
+        return (
+            <div className="loader-container">
+                <h2 className="loading-text">Searching products…</h2>
+            </div>
+        );
+    }
 
-  }
-  if (loading) {
     return (
-      <div className="loader-container">
-        <h2 className="loading-text">Loading Products...</h2>
-      </div>
-    );
-  }
-  if (notFound) {
-    return (
-      <div className="notfound">
-        <div className="notfound-content">
-
-          <div className="notfound-icon">
-            <span className="search-icon">⌕</span>
-            <span className="box-icon">📦</span>
-          </div>
-
-          <h1>
-            Not <span>Found</span>
-          </h1>
-
-          <p>
-            Sorry, we couldn't find any products in this category.
-          </p>
-
-          <p className="notfound-subtitle">
-            Try selecting a different category or check back later.
-          </p>
-
-          <button
-            className="home-btn"
-            onClick={() => navigate("/")}
-          >
-            <span>⌂</span> Go Back Home
-          </button>
-
-        </div>
-      </div>
-    );
-  }
-
-  const handleinfo = (e) => {
-    dispatch(infoItem(e));
-    navigate("/infoproduct");
-  }
-
-  return (
-    <div className="home-wrapper">
-      <div className="item-main-container">
-        {Object.entries(items).map(([key, categoryData]) => (
-          <div className="category-section" key={key}>
+        <main className="home-wrapper">
             <div className="category-header">
-              <h2 className="category-title">
-                {categoryData.cate.replace("-", " ")
-                }
-              </h2>
-              <button className="view-all">View All</button>
+                <h1 className="category-title">
+                    Search results{query ? ` for “${query}”` : ""}
+                </h1>
             </div>
-
-            <div className="products-grid">
-              {categoryData.products.map((item) => (
-                <div className="item-card" key={item.id} onClick={() => handleinfo(item)}>
-                  <div className="item-image-container">
-                    <img src={item.thumbnail} alt={item.title} />
-                    <span className="discount-badge">
-                      {Math.round(item.discountPercentage)}% OFF
-                    </span>
-                  </div>
-
-                  <div className="item-info">
-                    <h3 className="product-name">{item.title}</h3>
-
-                    <div className="price-row">
-                      <span className="current-price">₹{item.price}</span>
-                      <span className="original-price">
-                        ₹{Math.round(item.price / (1 - item.discountPercentage / 100))}
-                      </span>
-                    </div>
-
-                    <p className="savings-text">
-                      Limited time deal
-                    </p>
-                  </div>
+            {error && <p className="catalog-feedback catalog-error" role="alert">{error}</p>}
+            {!error && products.length === 0 && (
+                <div className="search-empty-state" role="status">
+                    <h2>No products found</h2>
+                    <p>Try a different product name or category.</p>
+                    <button className="home-btn" onClick={() => navigate("/")} type="button">
+                        Go back to shop
+                    </button>
                 </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+            )}
+            {products.length > 0 && (
+                <div className="products-grid">
+                    {products.map((product) => (
+                        <button
+                            aria-label={`View ${product.title}`}
+                            className="item-card"
+                            key={product.id}
+                            onClick={() => openProduct(product)}
+                            type="button"
+                        >
+                            <div className="item-image-container">
+                                {product.thumbnail ? (
+                                    <img alt={product.title} loading="lazy" src={product.thumbnail} />
+                                ) : (
+                                    <span className="product-image-placeholder" aria-hidden="true">YM</span>
+                                )}
+                                <span className={`stock-badge${product.stock === 0 ? " is-sold-out" : ""}`}>
+                                    {product.stock === 0 ? "Sold out" : `${product.stock} left`}
+                                </span>
+                            </div>
+                            <div className="item-info">
+                                <h2 className="product-name">{product.title}</h2>
+                                <div className="price-row">
+                                    <span className="current-price">{formatPrice(product.price)}</span>
+                                </div>
+                                <p className="savings-text">{product.category || "Other"}</p>
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </main>
+    );
 }
 
-export default SearchItem
+export default SearchItem;

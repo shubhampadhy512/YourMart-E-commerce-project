@@ -20,7 +20,7 @@ const NotificationSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: ['Payment', 'Invitation', 'Normal']
+        enum: ['Payment', 'Normal', 'SalesRoleRequest']
     },
     isRead: {
         type: Boolean,

@@ -1,9 +1,19 @@
 import "./NavBar.css";
-import { useCallback, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import {
+    BarChart3,
+    ChevronDown,
+    LayoutDashboard,
+    Package,
+    ShoppingBag,
+    Tags,
+    UsersRound,
+} from "lucide-react";
 import SearchBarTab from "./SearchBarTab";
 import { useAuth } from "../context/AuthContext";
+import { apiRequest } from "../lib/api";
 
 const roleLabels = {
     admin: "Admin",
@@ -11,18 +21,51 @@ const roleLabels = {
     user: "Customer",
 };
 
+const adminSections = [
+    { id: "overview", label: "Overview", Icon: LayoutDashboard },
+    { id: "users", label: "Users", Icon: UsersRound },
+    { id: "products", label: "Products", Icon: Package },
+    { id: "orders", label: "Orders", Icon: ShoppingBag },
+    { id: "categories", label: "Categories", Icon: Tags },
+    { id: "reports", label: "Reports", Icon: BarChart3 },
+];
+
 function NavBar() {
     const countitem = useSelector((state) => state.cart.cartitem.length);
+    const location = useLocation();
     const navigate = useNavigate();
     const { user, isLoading, signOut } = useAuth();
     const [searchOpen, setSearchOpen] = useState(false);
+    const [adminMenuOpen, setAdminMenuOpen] = useState(false);
     const [logoutError, setLogoutError] = useState("");
+    const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
     const handleFocus = useCallback(() => setSearchOpen(true), []);
     const handleClose = useCallback(() => setSearchOpen(false), []);
     const handleSearchedItem = useCallback(() => {
         navigate("/searchitem");
     }, [navigate]);
+
+    useEffect(() => {
+        if (isLoading || user?.role !== "admin") return undefined;
+
+        const controller = new AbortController();
+        apiRequest("/api/v1/user/admin/sales-role-requests?status=pending", {
+            signal: controller.signal,
+        })
+            .then((result) => {
+                if (!controller.signal.aborted) {
+                    setPendingRequestCount(Array.isArray(result.requests) ? result.requests.length : 0);
+                }
+            })
+            .catch((error) => {
+                if (error.name !== "AbortError") {
+                    console.error("Unable to load the pending seller request count.", error);
+                }
+            });
+
+        return () => controller.abort();
+    }, [isLoading, user?.role]);
 
     const handleLogout = async () => {
         setLogoutError("");
@@ -34,9 +77,13 @@ function NavBar() {
         }
     };
 
-    const isShopper = !user || user.role === "user";
-    const homeTarget = user && user.role !== "user" ? "/dashboard" : "/";
+    const canShop = !user || ["user", "sales_person"].includes(user.role);
+    const homeTarget = user?.role === "admin" ? "/dashboard" : "/";
     const displayName = user?.username || user?.email || "";
+    const requestedAdminSection = new URLSearchParams(location.search).get("tab");
+    const activeAdminSection = adminSections.some((section) => section.id === requestedAdminSection)
+        ? requestedAdminSection
+        : "overview";
 
     return (
         <>
@@ -56,7 +103,7 @@ function NavBar() {
 
                 <div className="nav-main">
                     <ul className="nav-links">
-                        {!isLoading && isShopper && (
+                        {!isLoading && canShop && (
                             <>
                                 <li className="nav-search-item">
                                     <SearchBarTab
@@ -101,7 +148,7 @@ function NavBar() {
                                             Cart <span className="cart-count">{countitem}</span>
                                     </NavLink>
                                 </li>
-                                {user && (
+                                {user?.role === "user" && (
                                     <li>
                                         <NavLink
                                             to="/dashboard"
@@ -136,14 +183,75 @@ function NavBar() {
                         )}
 
                         {!isLoading && user?.role === "admin" && (
-                            <li>
-                                <NavLink
-                                    to="/dashboard"
-                                    className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+                            <>
+                                <li>
+                                    <NavLink
+                                        to="/dashboard"
+                                        className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+                                    >
+                                        Workspace
+                                    </NavLink>
+                                </li>
+                                <li
+                                    className={`nav-admin-menu${adminMenuOpen ? " is-open" : ""}`}
+                                    onBlur={(event) => {
+                                        if (!event.currentTarget.contains(event.relatedTarget)) setAdminMenuOpen(false);
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Escape") setAdminMenuOpen(false);
+                                    }}
+                                    onMouseEnter={() => setAdminMenuOpen(true)}
+                                    onMouseLeave={() => setAdminMenuOpen(false)}
                                 >
-                                    Overview
-                                </NavLink>
-                            </li>
+                                    <button
+                                        aria-controls="admin-navbar-sections"
+                                        aria-expanded={adminMenuOpen}
+                                        className={`nav-link nav-admin-toggle${location.pathname === "/admin" ? " active" : ""}`}
+                                        onClick={() => setAdminMenuOpen((isOpen) => !isOpen)}
+                                        onFocus={() => setAdminMenuOpen(true)}
+                                        type="button"
+                                    >
+                                        Admin <ChevronDown aria-hidden="true" className="nav-admin-chevron" size={15} strokeWidth={2} />
+                                    </button>
+                                    <div aria-label="Admin sections" className="nav-admin-dropdown" id="admin-navbar-sections">
+                                        <div className="nav-admin-dropdown-heading">
+                                            <strong>Admin workspace</strong>
+                                            <span>Manage your store</span>
+                                        </div>
+                                        {adminSections.map((section) => (
+                                            <Link
+                                                key={section.id}
+                                                aria-current={location.pathname === "/admin" && activeAdminSection === section.id
+                                                    ? "page"
+                                                    : undefined}
+                                                onClick={() => setAdminMenuOpen(false)}
+                                                to={`/admin?tab=${section.id}`}
+                                                className={location.pathname === "/admin" && activeAdminSection === section.id
+                                                    ? "active"
+                                                    : ""}
+                                            >
+                                                <span className="nav-admin-section-icon">
+                                                    <section.Icon aria-hidden="true" size={16} strokeWidth={1.8} />
+                                                </span>
+                                                <span>{section.label}</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </li>
+                                <li>
+                                    <NavLink
+                                        to="/admin/sales-role-requests"
+                                        className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+                                    >
+                                        Seller requests
+                                        {pendingRequestCount > 0 && (
+                                            <span aria-label={`${pendingRequestCount} pending seller requests`} className="nav-pending-badge">
+                                                {pendingRequestCount}
+                                            </span>
+                                        )}
+                                    </NavLink>
+                                </li>
+                            </>
                         )}
                     </ul>
                 </div>

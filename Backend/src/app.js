@@ -34,9 +34,17 @@ app.get("/", (req, res) => res.send("API running"));
 
 //  import routers
 const userRoute = require("./router/user.router.js")
+const catalogProductRoute = require("./router/catalogProduct.router.js")
+const categoryRoute = require("./router/category.router.js")
+const adminRoute = require("./router/admin.router.js")
+const orderRoute = require("./router/order.router.js")
 
 // router declearation
 app.use("/api/v1/user", userRoute)
+app.use("/api/products", catalogProductRoute)
+app.use("/api/categories", categoryRoute)
+app.use("/api/admin", adminRoute)
+app.use("/api/orders", orderRoute)
 
 app.use((err, req, res, next) => {
     console.error(err);

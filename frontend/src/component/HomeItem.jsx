@@ -1,113 +1,129 @@
 import { useEffect, useState } from "react";
-import "./HomeItem.css";
-import { useDispatch } from "react-redux"
-import { infoItem } from "../features/infoItem";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { getAllCatalogProducts, normalizeCatalogProduct } from "../lib/catalogProducts";
+import { infoItem, Tyesofproduct } from "../features/infoItem";
+import "./HomeItem.css";
+
+const formatPrice = (price) => new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+}).format(Number(price));
 
 function HomeItem({ onProductsLoaded }) {
-    const [items, setItem] = useState({});
+    const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
     useEffect(() => {
-        // Defined 5 categories for 5 rows
-        const categories = [
-            "mens-watches",
-            "smartphones",
-            "laptops",
-            "mens-shoes",
-            "fragrances"
-        ];
+        const controller = new AbortController();
 
-        const fetchdata = async () => {
-            try {
-                const out = await Promise.all(
-                    categories.map(async (cat) => {
-                        // limit=4 ensures exactly 4 items per category
-                        const res = await fetch(`https://dummyjson.com/products/category/${cat}?limit=4`);
-                        if (!res.ok) {
-                            throw new Error(`Product request failed (${res.status})`);
-                        }
-                        const data = await res.json();
-                        return { cate: cat, products: Array.isArray(data.products) ? data.products : [] };
-                    })
-                );
+        getAllCatalogProducts({}, controller.signal)
+            .then((catalogProducts) => {
+                const products = catalogProducts.map(normalizeCatalogProduct);
+                const groupedProducts = new Map();
 
-                const temp = {};
-                out.forEach((element, index) => {
-                    temp[index] = element;
+                products.forEach((product) => {
+                    const category = product.category?.trim() || "Other";
+                    const categoryProducts = groupedProducts.get(category) || [];
+                    categoryProducts.push(product);
+                    groupedProducts.set(category, categoryProducts);
                 });
 
-                setItem(temp);
-                onProductsLoaded?.(
-                    out.flatMap((category) => category.products).slice(0, 3)
-                );
-                setLoading(false);
-            } catch (err) {
-                console.error("Error fetching products:", err);
+                setCategories(Array.from(groupedProducts, ([category, categoryProducts]) => ({
+                    category,
+                    products: categoryProducts,
+                })));
+                onProductsLoaded?.(products.slice(0, 3));
+            })
+            .catch((requestError) => {
+                if (requestError.name === "AbortError") return;
+                setError(requestError instanceof Error
+                    ? requestError.message
+                    : "Unable to load products from the catalog.");
                 onProductsLoaded?.([]);
-                setLoading(false);
-            }
-        };
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setLoading(false);
+            });
 
-        fetchdata();
+        return () => controller.abort();
     }, [onProductsLoaded]);
 
-    const handleInfo = (e) => {
-        // console.log(e);
-        dispatch(infoItem(e));
+    const openProduct = (product) => {
+        dispatch(infoItem(product));
         navigate("/infoproduct");
+    };
 
-    }
+    const openCategory = (category) => {
+        dispatch(Tyesofproduct(category));
+        navigate("/searchitem");
+    };
+
     if (loading) {
         return (
             <div className="loader-container">
-                <h2 className="loading-text">Loading Products...</h2>
+                <h2 className="loading-text">Loading products…</h2>
             </div>
         );
     }
 
     return (
         <div className="home-wrapper">
+            {error && <p className="catalog-feedback catalog-error" role="alert">{error}</p>}
+            {!error && categories.length === 0 && (
+                <p className="catalog-feedback" role="status">No products are available yet.</p>
+            )}
             <div className="item-main-container">
-                {Object.entries(items).map(([key, categoryData]) => (
-                    <div className="category-section" key={key}>
+                {categories.map(({ category, products }) => (
+                    <section className="category-section" key={category}>
                         <div className="category-header">
-                            <h2 className="category-title">
-                                {categoryData.cate.replace("-", " ")}
-                            </h2>
-                            <button className="view-all">View All</button>
+                            <h2 className="category-title">{category}</h2>
+                            <button
+                                className="view-all"
+                                onClick={() => openCategory(category)}
+                                type="button"
+                            >
+                                View all
+                            </button>
                         </div>
 
                         <div className="products-grid">
-                            {categoryData.products.map((item) => (
-                                <div className="item-card" key={item.id} onClick={() => handleInfo(item)}>
+                            {products.map((product) => (
+                                <button
+                                    aria-label={`View ${product.title}`}
+                                    className="item-card"
+                                    key={product.id}
+                                    onClick={() => openProduct(product)}
+                                    type="button"
+                                >
                                     <div className="item-image-container">
-                                        <img src={item.thumbnail} alt={item.title} />
-                                        <span className="discount-badge">
-                                            {Math.round(item.discountPercentage)}% OFF
+                                        {product.thumbnail ? (
+                                            <img
+                                                alt={product.title}
+                                                loading="lazy"
+                                                src={product.thumbnail}
+                                            />
+                                        ) : (
+                                            <span className="product-image-placeholder" aria-hidden="true">YM</span>
+                                        )}
+                                        <span className={`stock-badge${product.stock === 0 ? " is-sold-out" : ""}`}>
+                                            {product.stock === 0 ? "Sold out" : `${product.stock} left`}
                                         </span>
                                     </div>
-
                                     <div className="item-info">
-                                        <h3 className="product-name">{item.title}</h3>
-
+                                        <h3 className="product-name">{product.title}</h3>
                                         <div className="price-row">
-                                            <span className="current-price">₹{item.price}</span>
-                                            <span className="original-price">
-                                                ₹{Math.round(item.price / (1 - item.discountPercentage / 100))}
-                                            </span>
+                                            <span className="current-price">{formatPrice(product.price)}</span>
                                         </div>
-
-                                        <p className="savings-text">
-                                            Limited time deal
-                                        </p>
+                                        <p className="savings-text">{product.category || "Other"}</p>
                                     </div>
-                                </div>
+                                </button>
                             ))}
                         </div>
-                    </div>
+                    </section>
                 ))}
             </div>
         </div>

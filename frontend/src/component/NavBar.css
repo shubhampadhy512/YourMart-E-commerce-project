@@ -79,7 +79,8 @@
 }
 
 .nav-links li a,
-.nav-account .nav-link {
+.nav-account .nav-link,
+.nav-admin-toggle {
     position: relative;
     display: inline-flex;
     min-height: 42px;
@@ -98,20 +99,24 @@
 .nav-links li a:hover,
 .nav-links li a:focus-visible,
 .nav-account .nav-link:hover,
-.nav-account .nav-link:focus-visible {
+.nav-account .nav-link:focus-visible,
+.nav-admin-toggle:hover,
+.nav-admin-toggle:focus-visible {
     transform: translateY(-1px);
     background: #eef0e5;
     color: #566632;
 }
 
 .nav-links li a.active,
-.nav-account .nav-link.active {
+.nav-account .nav-link.active,
+.nav-admin-toggle.active {
     background: #e8edd8;
     color: #566632;
 }
 
 .nav-links li a:focus-visible,
 .nav-account .nav-link:focus-visible,
+.nav-admin-toggle:focus-visible,
 .nav-logout:focus-visible,
 .nav-join:focus-visible,
 .logo:focus-visible {
@@ -159,6 +164,135 @@
     color: #566632;
     font-size: 0.72rem;
     font-weight: 800;
+}
+
+.nav-pending-badge {
+    display: inline-grid;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 0.35rem;
+    padding: 0 5px;
+    place-items: center;
+    border-radius: 999px;
+    background: #b94a36;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.nav-admin-menu {
+    position: relative;
+}
+
+.nav-admin-toggle {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+
+.nav-admin-chevron {
+    flex: 0 0 auto;
+    margin-left: 0.05rem;
+    transition: transform 160ms ease;
+}
+
+.nav-admin-menu:is(:hover, :focus-within, .is-open) .nav-admin-chevron {
+    transform: rotate(180deg);
+}
+
+.nav-admin-dropdown {
+    position: absolute;
+    z-index: 1100;
+    top: 100%;
+    left: 0;
+    display: none;
+    width: min(430px, calc(100vw - 2rem));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    padding: 0.65rem;
+    border: 1px solid #e5e9f1;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 18px 44px rgba(27, 44, 58, 0.17);
+}
+
+.nav-admin-menu:is(:hover, :focus-within, .is-open) .nav-admin-dropdown {
+    display: grid;
+}
+
+.nav-admin-dropdown a {
+    display: flex !important;
+    min-width: 0;
+    min-height: 48px !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 0.55rem;
+    padding: 0.45rem 0.55rem !important;
+    border: 1px solid #edf0f5;
+    border-radius: 9px !important;
+    background: #fff;
+    color: #435168 !important;
+    font-size: 0.78rem !important;
+    text-decoration: none;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+
+.nav-admin-dropdown a:hover {
+    border-color: #e6ebd9;
+    background: #f7f8f3 !important;
+    color: #51652d !important;
+}
+
+.nav-admin-dropdown a.active {
+    border-color: #cbd7ad;
+    background: #e8edd8 !important;
+    color: #465a27 !important;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #82984c;
+}
+
+.nav-admin-dropdown a:hover {
+    transform: translateY(-1px) !important;
+}
+
+.nav-admin-dropdown-heading {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.15rem;
+    padding: 0.15rem 0.2rem 0.55rem;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.nav-admin-dropdown-heading strong {
+    color: #25364e;
+    font-size: 0.79rem;
+}
+
+.nav-admin-dropdown-heading span {
+    color: #8994a6;
+    font-size: 0.68rem;
+}
+
+.nav-admin-section-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    background: #f0f2f8;
+    color: #62728c;
+    transition: background 140ms ease, color 140ms ease;
+}
+
+.nav-admin-dropdown a:hover .nav-admin-section-icon,
+.nav-admin-dropdown a.active .nav-admin-section-icon {
+    background: #e4eacf;
+    color: #526632;
 }
 
 .nav-cart-icon {
@@ -355,6 +489,30 @@
         font-size: 0.78rem;
     }
 
+    .nav-admin-toggle {
+        min-height: 37px;
+        padding: 0.45rem 0.58rem;
+        font-size: 0.78rem;
+    }
+
+    .nav-admin-dropdown {
+        left: -4rem;
+        width: calc(100vw - 3rem);
+    }
+
+    .nav-admin-dropdown a {
+        min-height: 58px !important;
+        flex-direction: column;
+        justify-content: center !important;
+        gap: 0.3rem;
+        padding: 0.4rem 0.2rem !important;
+        font-size: 0.68rem !important;
+    }
+
+    .nav-admin-dropdown-heading strong {
+        font-size: 0.75rem;
+    }
+
     .navbar .search-component {
         width: min(100%, 22rem);
     }
@@ -369,7 +527,8 @@
     .nav-links li a,
     .nav-account .nav-link,
     .nav-logout,
-    .nav-join {
+    .nav-join,
+    .nav-admin-chevron {
         transition: none;
     }
 }

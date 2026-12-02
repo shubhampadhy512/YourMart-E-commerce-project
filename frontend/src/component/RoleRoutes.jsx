@@ -23,11 +23,11 @@ export function RequireRole({ allowedRoles }) {
     return <Outlet />;
 }
 
-export function StorefrontOnly() {
+export function StorefrontAccess() {
     const { user, isLoading } = useAuth();
 
     if (isLoading) return <SessionLoading />;
-    if (user && user.role !== "user") {
+    if (user && !["user", "sales_person"].includes(user.role)) {
         return <Navigate to="/dashboard" replace />;
     }
 

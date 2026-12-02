@@ -14,14 +14,17 @@ import Login from './component/Login.jsx';
 import Register from './component/Register.jsx';
 import RoleWorkspace from './component/RoleWorkspace.jsx';
 import SalesProducts from './component/SalesProducts.jsx';
-import { RequireRole, StorefrontOnly } from './component/RoleRoutes.jsx';
+import SalesRoleRequest from './component/SalesRoleRequest.jsx';
+import AdminSalesRoleRequests from './component/AdminSalesRoleRequests.jsx';
+import AdminDashboard from './component/AdminDashboard.jsx';
+import { RequireRole, StorefrontAccess } from './component/RoleRoutes.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 const router = createBrowserRouter([{
   path: '/',
   element: <App />,
   children: [
     {
-      element: <StorefrontOnly />,
+      element: <StorefrontAccess />,
       children: [{
         path: "",
         element: <Home />,
@@ -63,6 +66,27 @@ const router = createBrowserRouter([{
       children: [{
         path: "sales/products",
         element: <SalesProducts />
+      }]
+    },
+    {
+      element: <RequireRole allowedRoles={["user"]} />,
+      children: [{
+        path: "sales-role-request",
+        element: <SalesRoleRequest />
+      }]
+    },
+    {
+      element: <RequireRole allowedRoles={["admin"]} />,
+      children: [{
+        path: "admin",
+        element: <AdminDashboard />
+      }]
+    },
+    {
+      element: <RequireRole allowedRoles={["admin"]} />,
+      children: [{
+        path: "admin/sales-role-requests",
+        element: <AdminSalesRoleRequests />
       }]
     }
   ]

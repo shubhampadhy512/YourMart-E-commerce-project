@@ -24,6 +24,32 @@ async function uploadImage(source) {
     }
 }
 
+function uploadImageBuffer(buffer) {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: "products",
+                resource_type: "image",
+                transformation: [
+                    { width: 800, height: 800, crop: "limit", quality: "auto", fetch_format: "auto" },
+                ],
+            },
+            (error, result) => {
+                if (error || !result?.secure_url) {
+                    const uploadError = new Error("Image upload failed.");
+                    uploadError.statusCode = 502;
+                    reject(uploadError);
+                    return;
+                }
+
+                resolve({ url: result.secure_url, publicId: result.public_id });
+            }
+        );
+
+        stream.end(buffer);
+    });
+}
+
 async function deleteImage(publicId) {
     if (!publicId) return;
     try {
@@ -39,4 +65,10 @@ const isValidImageSource = (s) =>
 
 const isCloudinaryUrl = (s) => typeof s === "string" && s.includes("res.cloudinary.com");
 
-module.exports = { uploadImage, deleteImage, isValidImageSource, isCloudinaryUrl };
+module.exports = {
+    uploadImage,
+    uploadImageBuffer,
+    deleteImage,
+    isValidImageSource,
+    isCloudinaryUrl,
+};

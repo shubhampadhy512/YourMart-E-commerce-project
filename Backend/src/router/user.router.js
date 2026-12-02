@@ -9,14 +9,15 @@ const { registerUser,
     resendOtp,
     ResetPassword,
     VerifyOtp,
-    Changepass_validateEmail, getMerchantdetails, getUserdetails, UpdateUserData } = require("../controllers/user.controllers.js")
+    Changepass_validateEmail, getMerchantdetails, getUserdetails, UpdateUserData,
+    getSalesRoleRequest, createSalesRoleRequest, listSalesRoleRequests,
+    markSalesRoleRequestNotificationsRead, reviewSalesRoleRequest
+} = require("../controllers/user.controllers.js")
 
-const { InvitationSend, Listofmessage, UpdateMessage, NormalMessageSeen } = require("../controllers/message.js")
-const { AddTransaction, GetdailyTranscation, GetmerchantTransaction } = require('../controllers/transaction.js')
-const { AddPayment, GetPaymentHistory, SubmitPayment, getPendingPayment, HandlePayment } = require("../controllers/payment.js")
+const { Listofmessage, NormalMessageSeen } = require("../controllers/message.js")
 const { getProductList, AddProduct, RemoveProduct, UpdateProduct } = require("../controllers/product.js")
 const VerifyUser = require("../middlewar/authVerifiy.js")
-const { GetDashboardDetails } = require("../controllers/dashboarddeatils.js")
+const authorizeRoles = require("../middlewar/authorizeRoles.js")
 
 router.route("/register").post(registerUser)
 
@@ -38,45 +39,26 @@ router.route("/resendOtp").post(resendOtp)
 
 router.route("/user").get(VerifyUser, getUserdetails)
 
-router.route("/merchantsdetails").get(VerifyUser, getMerchantdetails)
+router.route("/sales-role-request")
+    .get(VerifyUser, authorizeRoles("user"), getSalesRoleRequest)
+    .post(VerifyUser, authorizeRoles("user"), createSalesRoleRequest)
 
-router.route("/rolebased-suggestion").get(VerifyUser, FindStoremanOrMerchant)
+router.route("/admin/sales-role-requests")
+    .get(VerifyUser, authorizeRoles("admin"), listSalesRoleRequests)
+
+router.route("/admin/sales-role-requests/notifications/read")
+    .patch(VerifyUser, authorizeRoles("admin"), markSalesRoleRequestNotificationsRead)
+
+router.route("/admin/sales-role-requests/:userId")
+    .patch(VerifyUser, authorizeRoles("admin"), reviewSalesRoleRequest)
 
 router.route("/updateuserdetails").put(VerifyUser, UpdateUserData);
 
 //Notification
 
-router.route("/invitation").post(VerifyUser, InvitationSend)
-
 router.route("/notification").get(VerifyUser, Listofmessage)
 
-router.route("/updatenotification/:id").patch(VerifyUser, UpdateMessage)
-
 router.route("/handleseenmessage").patch(VerifyUser, NormalMessageSeen)
-
-//Transaction
-
-router.route("/addtransactionpurchase").post(VerifyUser, AddTransaction)
-
-router.route("/daily-transcation").get(VerifyUser, GetdailyTranscation)
-
-
-//Payment
-
-router.route("/getpayment").get(VerifyUser, GetPaymentHistory)
-
-router.route("/addpayment").post(VerifyUser, AddPayment)
-
-router.route("/submitpayment").post(VerifyUser, SubmitPayment)
-
-router.route("/getmerchantbalance").get(VerifyUser, GetmerchantTransaction)
-
-router.route("/pendingpayments").get(VerifyUser, getPendingPayment)
-
-router.route("/verfiypayment").post(VerifyUser, HandlePayment)
-
-//dashboardetails
-router.route("/getdashboarddetails").get(VerifyUser, GetDashboardDetails)
 
 // Product
 

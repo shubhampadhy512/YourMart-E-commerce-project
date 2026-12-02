@@ -177,6 +177,24 @@ body {
     margin-top: 50px;
 }
 
+.search-empty-state {
+    max-width: 650px;
+    margin: 3rem auto;
+    padding: 2rem;
+    border-radius: 16px;
+    background: #fff;
+    color: #172a3a;
+    text-align: center;
+}
+
+.search-empty-state h2 {
+    margin-top: 0;
+}
+
+.search-empty-state p {
+    color: #637181;
+}
+
 /* 5 Rows Container */
 .item-main-container {
     display: flex;
