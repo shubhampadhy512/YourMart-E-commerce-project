@@ -1,0 +1,122 @@
+.register-page .login-panel {
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+.register-page .login-form-heading {
+    margin-bottom: 20px;
+}
+
+.register-form {
+    gap: 13px;
+}
+
+.register-form .login-field {
+    gap: 6px;
+}
+
+.register-fields-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.register-address {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 64px;
+    resize: vertical;
+    padding: 11px 14px;
+    border: 1px solid #d9ddd9;
+    border-radius: 9px;
+    outline: none;
+    background: rgba(255, 255, 255, 0.76);
+    color: var(--login-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.register-address:focus {
+    border-color: #849454;
+    box-shadow: 0 0 0 3px rgba(132, 148, 84, 0.17);
+}
+
+.register-role-note {
+    margin: 0;
+    color: #74828a;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.register-notice {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #c7d7a2;
+    border-radius: 9px;
+    background: #f0f4e4;
+    color: #344b2e;
+    font-size: 12px;
+}
+
+.register-secondary-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.register-text-button {
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #667b5d;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.register-text-button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.register-complete h2 {
+    margin: 12px 0 8px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(30px, 3vw, 39px);
+    font-weight: 400;
+    letter-spacing: -0.04em;
+}
+
+.register-complete p {
+    margin: 0 0 24px;
+    color: var(--login-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.register-complete .login-submit {
+    width: 100%;
+}
+
+.login-panel-footer a {
+    color: #a34a24;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.login-panel-footer a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+    .register-page .login-panel {
+        padding: 38px 25px 32px;
+    }
+
+    .register-fields-row {
+        grid-template-columns: 1fr;
+    }
+}

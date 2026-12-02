@@ -1,0 +1,186 @@
+.body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background-color: #0F172A;
+    color: #F8FAFC;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(1px);
+    z-index: 5;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+}
+
+.content.blurred {
+    filter: blur(2px);
+    pointer-events: none;
+    transition: filter 0.3s ease;
+}
+
+.navbar {
+    --navbar-accent: #ef8955;
+    background-color: #16213E;
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    height: 4rem;
+
+    /* Sticky Logic */
+    position: sticky;
+    /* Makes it stick to the top */
+    top: 0;
+    /* Position it at the very top */
+    z-index: 1000;
+    /* Ensures it stays above images and text */
+
+    /* Glassmorphism Optional - adds a slight blur to what's behind it */
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Logo */
+.logo {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* Menu */
+.nav-links {
+    list-style: none;
+    display: flex;
+    margin-right: 1rem;
+    gap: clamp(1rem, 3vw, 3rem);
+    padding: 0;
+}
+
+.nav-links li a {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    padding: 8px 11px 10px;
+    border-radius: 8px;
+    color: #94A3B8;
+    text-decoration: none;
+    font-size: 22px;
+    transition: color 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+
+.nav-links li a::after {
+    content: "";
+    position: absolute;
+    width: calc(100% - 22px);
+    height: 2px;
+    left: 50%;
+    bottom: 5px;
+    border-radius: 999px;
+    background-color: var(--navbar-accent);
+    box-shadow: 0 0 8px rgba(239, 137, 85, 0.7);
+    transform: translateX(-50%) scaleX(0);
+    transform-origin: center;
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nav-links li a:hover,
+.nav-links li a:focus-visible {
+    transform: translateY(-2px);
+    background-color: rgba(239, 137, 85, 0.1);
+    color: var(--navbar-accent);
+}
+
+.nav-links li a:hover::after,
+.nav-links li a:focus-visible::after,
+.nav-links li a.active::after {
+    transform: translateX(-50%) scaleX(1);
+}
+
+.nav-links li a.active {
+    color: var(--navbar-accent);
+    background-color: rgba(239, 137, 85, 0.14);
+}
+
+.nav-logout {
+    padding: 8px 11px 10px;
+    border-radius: 8px;
+    color: #94A3B8;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-size: 22px;
+    cursor: pointer;
+    transition: color 220ms ease, background-color 220ms ease, transform 220ms ease;
+}
+
+.nav-logout:hover {
+    transform: translateY(-2px);
+    color: var(--navbar-accent);
+    background-color: rgba(239, 137, 85, 0.1);
+}
+
+.nav-links li a:focus-visible,
+.nav-logout:focus-visible {
+    outline: 2px solid var(--navbar-accent);
+    outline-offset: 3px;
+}
+
+.nav-error {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    color: #7f1d1d;
+    background: #fee2e2;
+    text-align: center;
+}
+
+.btn {
+    background: linear-gradient(135deg, #ef8955 0%, #c4d48b 100%);
+    color: #172a3a;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: none;
+    display: inline-block;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 15px rgba(239, 137, 85, 0.5);
+}
+
+@media (max-width: 760px) {
+    .navbar {
+        height: auto;
+        min-height: 4rem;
+        padding: 0.8rem 1rem;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.8rem 1.2rem;
+        margin: 0;
+    }
+
+    .nav-links li a,
+    .nav-logout {
+        font-size: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-links li a,
+    .nav-links li a::after,
+    .nav-logout {
+        transition: none;
+    }
+}

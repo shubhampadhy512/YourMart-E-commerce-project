@@ -1,0 +1,19 @@
+.session-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.65rem 1rem;
+    color: #7f1d1d;
+    background: #fee2e2;
+}
+
+.session-error button {
+    padding: 0.25rem 0.6rem;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}

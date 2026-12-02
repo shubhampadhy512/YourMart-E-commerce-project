@@ -1,0 +1,215 @@
+.sales-products-page {
+    min-height: calc(100vh - 5rem);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    color: #172a3a;
+    background: #f5f7fa;
+}
+
+.sales-products-heading {
+    max-width: 1180px;
+    margin: 0 auto 1.75rem;
+}
+
+.sales-back-link {
+    display: inline-block;
+    margin-bottom: 1.4rem;
+    color: #a34a24;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.sales-products-heading h1 {
+    margin: 0.4rem 0;
+    font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.sales-products-heading p {
+    color: #526170;
+}
+
+.sales-products-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: 1.25rem;
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+.sales-product-form-card,
+.sales-product-list {
+    padding: 1.4rem;
+    background: #fff;
+    border: 1px solid #e1e7ed;
+    border-radius: 16px;
+    box-shadow: 0 8px 26px rgba(23, 42, 58, 0.06);
+}
+
+.sales-product-form-card h2,
+.sales-product-list h2 {
+    margin: 0 0 1.1rem;
+}
+
+.sales-product-form-card form,
+.sales-product-form-card label {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.sales-product-form-card form {
+    gap: 1rem;
+}
+
+.sales-product-form-card label {
+    color: #344454;
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.sales-product-form-card input,
+.sales-product-form-card select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0.6rem 0.7rem;
+    color: #172a3a;
+    background: #fff;
+    border: 1px solid #cbd4dd;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 400;
+}
+
+.sales-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+}
+
+.sales-form-actions,
+.sales-list-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.sales-list-heading {
+    justify-content: space-between;
+}
+
+.sales-primary-button,
+.sales-secondary-button {
+    min-height: 40px;
+    padding: 0.55rem 0.9rem;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sales-primary-button {
+    color: #172a3a;
+    background: #ef8955;
+}
+
+.sales-primary-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.sales-secondary-button {
+    color: #344454;
+    background: #e9eef3;
+}
+
+.sales-feedback {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.sales-error {
+    color: #a52e2e;
+}
+
+.sales-notice {
+    color: #237247;
+}
+
+.sales-list-message {
+    padding: 1.5rem 0;
+    color: #637181;
+}
+
+.sales-product-items {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.sales-product-item {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid #e9edf1;
+}
+
+.sales-product-image {
+    width: 54px;
+    height: 54px;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+.sales-product-placeholder {
+    display: grid;
+    color: #a34a24;
+    background: #fff0e8;
+    font-weight: 800;
+    place-items: center;
+}
+
+.sales-product-copy h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+}
+
+.sales-product-copy p {
+    margin: 0;
+    color: #637181;
+    font-size: 0.85rem;
+}
+
+.sales-product-actions {
+    display: flex;
+    grid-column: 2 / -1;
+    gap: 0.6rem;
+}
+
+.sales-product-actions button {
+    padding: 0;
+    color: #a34a24;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 820px) {
+    .sales-products-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .sales-products-page {
+        padding: 1.2rem 0.8rem;
+    }
+
+    .sales-product-form-card,
+    .sales-product-list {
+        padding: 1rem;
+    }
+}
