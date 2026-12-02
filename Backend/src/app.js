@@ -4,8 +4,23 @@ app.set("trust proxy", 1);
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
+const clientOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
+const localDevelopmentOrigins = new Set([
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]);
+
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    origin(origin, callback) {
+        const isLocalDevelopmentOrigin =
+            process.env.NODE_ENV !== "production" && localDevelopmentOrigins.has(origin);
+
+        if (!origin || origin === clientOrigin || isLocalDevelopmentOrigin) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Origin is not allowed by CORS"));
+    },
     credentials: true
 }));
 

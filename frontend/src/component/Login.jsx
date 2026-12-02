@@ -4,18 +4,11 @@ import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
 import "./Login.css";
 
-const roles = [
-    { value: "user", label: "User", detail: "Shop and manage your orders" },
-    { value: "sales_person", label: "Sales Person", detail: "Manage your products and sales" },
-    { value: "admin", label: "Admin", detail: "Manage the YourMart store" },
-];
-
 function Login() {
     const navigate = useNavigate();
     const { signIn } = useAuth();
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
-    const [role, setRole] = useState("user");
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -35,7 +28,6 @@ function Login() {
                 body: JSON.stringify({
                     ...(isEmail ? { email: loginId } : { username: loginId }),
                     password,
-                    role,
                 }),
             });
             if (!result.user?.role) {
@@ -101,24 +93,6 @@ function Login() {
                     </div>
 
                     <form className="login-form" onSubmit={handleSubmit}>
-                        <fieldset className="role-fieldset">
-                            <legend>I'm signing in as</legend>
-                            <div className="role-options">
-                                {roles.map((item) => (
-                                    <button
-                                        aria-pressed={role === item.value}
-                                        className={`role-option${role === item.value ? " is-selected" : ""}`}
-                                        key={item.value}
-                                        onClick={() => setRole(item.value)}
-                                        type="button"
-                                    >
-                                        <span className="role-option-label">{item.label}</span>
-                                        <span className="role-option-detail">{item.detail}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </fieldset>
-
                         <label className="login-field">
                             <span>Email or username</span>
                             <input
@@ -164,8 +138,8 @@ function Login() {
                     </form>
 
                     <p className="login-security-note">
-                        Your session uses a server-issued cookie. Your password isn't saved to
-                        local storage.
+                        Your account role is loaded securely when you sign in. Your password
+                        isn't saved to local storage.
                     </p>
                 </div>
                 <div className="login-panel-footer">

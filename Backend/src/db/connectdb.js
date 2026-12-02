@@ -3,7 +3,7 @@ const DB_NAME = require("../constant.js");
 
 const connectMongoose = async () => {
     try {
-        const conn = await mongoose.connect(process.env.MONGO_URI, { dbName: "KhataBook" });;
+        const conn = await mongoose.connect(process.env.MONGO_URI, { dbName: "YourMart" });;
         console.log(`MongoDb connntected: ${conn}`);
     } catch (err) {
         console.log("Error connecting to MongoDB;", err);

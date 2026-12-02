@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "./HomeItem.css";
 import { useDispatch } from "react-redux"
 import { infoItem } from "../features/infoItem";
 import { useNavigate } from "react-router-dom";
 
-function HomeItem() {
+function HomeItem({ onProductsLoaded }) {
     const [items, setItem] = useState({});
     const [loading, setLoading] = useState(true);
     const dispatch = useDispatch();
@@ -26,8 +26,11 @@ function HomeItem() {
                     categories.map(async (cat) => {
                         // limit=4 ensures exactly 4 items per category
                         const res = await fetch(`https://dummyjson.com/products/category/${cat}?limit=4`);
+                        if (!res.ok) {
+                            throw new Error(`Product request failed (${res.status})`);
+                        }
                         const data = await res.json();
-                        return { cate: cat, products: data.products };
+                        return { cate: cat, products: Array.isArray(data.products) ? data.products : [] };
                     })
                 );
 
@@ -37,15 +40,19 @@ function HomeItem() {
                 });
 
                 setItem(temp);
+                onProductsLoaded?.(
+                    out.flatMap((category) => category.products).slice(0, 3)
+                );
                 setLoading(false);
             } catch (err) {
                 console.error("Error fetching products:", err);
+                onProductsLoaded?.([]);
                 setLoading(false);
             }
         };
 
         fetchdata();
-    }, []);
+    }, [onProductsLoaded]);
 
     const handleInfo = (e) => {
         // console.log(e);

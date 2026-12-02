@@ -195,49 +195,29 @@ const registerVerification = asyncHandler(async (req, res, next) => {
 })
 
 const loginUser = asyncHandler(async (req, res, next) => {
-    // req to get data 
-    const { username, email, password, role } = req.body
+    const { username, email, password } = req.body || {}
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : ""
+    const normalizedUsername = typeof username === "string" ? username.trim() : ""
+    const query = normalizedEmail
+        ? { email: normalizedEmail }
+        : normalizedUsername
+            ? { username: normalizedUsername }
+            : null
 
-    if (!["admin", "sales_person", "user"].includes(role)) {
+    if (!query || typeof password !== "string" || !password) {
         return res.status(400).json({
-            message: "Invalid role"
+            message: "Email or username and password are required"
         })
     }
 
-    if (!username && !email) {
-        return res.status(400).json({
-            message: "Email_Id is Required"
-        })
-    }
-
-
-    // to check the user exist or not
-    const finduser = await User.findOne({
-        $or: [{ email }, { username }]
-    })
-    if (!finduser) {
-        return res.status(404).json({
-            message: "Invalid Email_Id"
-        })
-    }
-
-    if (finduser.role !== role) {
-        const roleName = {
-            admin: "Admin",
-            sales_person: "Sales Person",
-            user: "User"
-        }[role]
-        return res.status(404).json({
-            message: `You're not registered as a ${roleName}`
-        })
-    }
-    //check the password valid or not 
-
-    const isPassword = await finduser.isPasswordMatch(password);
+    const finduser = await User.findOne(query)
+    const isPassword = finduser
+        ? await finduser.isPasswordMatch(password)
+        : false
 
     if (!isPassword) {
         return res.status(401).json({
-            message: "Invalid Password"
+            message: "Invalid email/username or password"
         })
     }
 
