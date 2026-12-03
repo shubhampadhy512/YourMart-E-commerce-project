@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
+import { SkeletonList } from "./Skeletons";
 import "./SalesProducts.css";
 
 const emptyForm = {
@@ -18,6 +20,7 @@ function formatPrice(price) {
 
 function SalesProducts() {
     const navigate = useNavigate();
+    const showToast = useToast();
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [form, setForm] = useState(emptyForm);
@@ -151,7 +154,9 @@ function SalesProducts() {
                 method: editingId ? "PUT" : "POST",
                 body,
             });
-            setNotice(result.message || "Product saved.");
+            const successMessage = result.message || (editingId ? "Product updated." : "Product added.");
+            setNotice(successMessage);
+            showToast(successMessage);
             resetForm();
             await loadProducts();
         } catch (requestError) {
@@ -176,6 +181,7 @@ function SalesProducts() {
                 { method: "DELETE" }
             );
             setNotice(result.message || "Product removed.");
+            showToast(result.message || "Product removed.");
             if (editingId === product._id) resetForm();
             await loadProducts();
         } catch (requestError) {
@@ -321,7 +327,7 @@ function SalesProducts() {
                     </div>
 
                     {isLoading ? (
-                        <p className="sales-list-message" role="status">Loading your inventory…</p>
+                        <SkeletonList className="skeleton-inventory-list" count={4} label="Loading your inventory" />
                     ) : products.length === 0 ? (
                         <p className="sales-list-message">No products in your inventory yet.</p>
                     ) : (

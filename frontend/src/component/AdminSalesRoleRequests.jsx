@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, BriefcaseBusiness, Inbox, UserRound } from "lucide-react";
 import { apiRequest } from "../lib/api";
+import { useToast } from "../context/ToastContext";
+import { SkeletonList } from "./Skeletons";
 import "./SellerRoleRequests.css";
 
 function AdminSalesRoleRequests() {
@@ -17,6 +19,7 @@ function AdminSalesRoleRequests() {
     const [notificationError, setNotificationError] = useState("");
     const [notice, setNotice] = useState("");
     const navigate = useNavigate();
+    const showToast = useToast();
 
     useEffect(() => {
         let isActive = true;
@@ -79,6 +82,7 @@ function AdminSalesRoleRequests() {
                 isRead: true,
             })));
             setNotice(result.message);
+            showToast(result.message || "Notifications marked as read.");
         } catch (requestError) {
             setNotificationError(requestError instanceof Error
                 ? requestError.message
@@ -106,6 +110,7 @@ function AdminSalesRoleRequests() {
                 }
             );
             setNotice(result.message);
+            showToast(result.message || `Seller request ${decision}.`);
             if (status === "pending") {
                 setRequests((current) => current.filter((request) => request.userId !== userId));
             } else {
@@ -173,7 +178,7 @@ function AdminSalesRoleRequests() {
                             <p className="seller-request-error" role="alert">{notificationError}</p>
                         )}
                         {notificationsLoading ? (
-                            <p className="admin-inbox-empty" role="status">Loading your inbox…</p>
+                            <SkeletonList className="skeleton-inbox-list" count={3} label="Loading your inbox" />
                         ) : notifications.length ? (
                             <div className="admin-inbox-list">
                                 {notifications.slice(0, 8).map((notification) => (
@@ -228,7 +233,7 @@ function AdminSalesRoleRequests() {
                     {error && <p className="seller-request-error" role="alert">{error}</p>}
                     {notice && <p className="seller-request-notice" role="status">{notice}</p>}
                     {loading ? (
-                        <p className="seller-request-feedback" role="status">Loading requests…</p>
+                        <SkeletonList className="skeleton-requests" count={4} label="Loading seller requests" />
                     ) : requests.length === 0 ? (
                         <div className="admin-request-empty" role="status">
                             <span><Inbox aria-hidden="true" size={25} /></span>

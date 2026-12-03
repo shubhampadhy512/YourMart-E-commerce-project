@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
+import { useToast } from "../context/ToastContext";
 import "./Login.css";
 import "./Register.css";
 
@@ -14,6 +15,7 @@ const initialDetails = {
 
 function Register() {
     const navigate = useNavigate();
+    const showToast = useToast();
     const [details, setDetails] = useState(initialDetails);
     const [otp, setOtp] = useState("");
     const [step, setStep] = useState("details");
@@ -44,6 +46,7 @@ function Register() {
             });
             setStep("verify");
             setNotice(result.message || "A verification code has been sent to your email.");
+            showToast("Verification code sent.");
         } catch (requestError) {
             setError(
                 requestError instanceof TypeError
@@ -79,6 +82,7 @@ function Register() {
             });
             setRegistered(true);
             setNotice(result.message || "Your account has been created.");
+            showToast("Your account has been created.");
         } catch (requestError) {
             setError(
                 requestError instanceof TypeError
@@ -107,6 +111,7 @@ function Register() {
                 }),
             });
             setNotice(result.message || "A new verification code has been sent.");
+            showToast("A new verification code has been sent.");
         } catch (requestError) {
             setError(
                 requestError instanceof TypeError

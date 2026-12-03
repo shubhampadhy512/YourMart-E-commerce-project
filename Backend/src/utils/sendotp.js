@@ -14,9 +14,9 @@ const otpEmailHtml = (otp, name = "there", minutes = 5) => `
           <tr>
             <td style="background:#0b1b2b;padding:28px 32px;">
               <div style="font-size:22px;font-weight:700;color:#ffffff;">
-                📒 KhataBook <span style="color:#10b981;">Wholesale</span>
+                YourMart
               </div>
-              <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Grocery credit ledger</div>
+              <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Everyday, made better</div>
             </td>
           </tr>
 
@@ -25,7 +25,7 @@ const otpEmailHtml = (otp, name = "there", minutes = 5) => `
             <td style="padding:36px 32px 12px;">
               <h2 style="margin:0 0 10px;font-size:22px;color:#0f172a;">Verify your email</h2>
               <p style="margin:0;font-size:15px;line-height:1.6;color:#475569;">
-                Hi ${name}, use the code below to finish signing in to your Storeman account.
+                Hi ${escapeHtml(name)}, use the code below to finish verifying your YourMart account.
               </p>
             </td>
           </tr>
@@ -54,7 +54,7 @@ const otpEmailHtml = (otp, name = "there", minutes = 5) => `
           <tr>
             <td style="padding:20px 32px 32px;">
               <div style="background:#fff7ed;border-left:4px solid #f59e0b;border-radius:8px;padding:12px 16px;font-size:13px;line-height:1.5;color:#92400e;">
-                <strong>Never share this code</strong> with anyone. KhataBook will never ask for it by phone or chat.
+                <strong>Never share this code</strong> with anyone. YourMart will never ask for it by phone or chat.
               </div>
             </td>
           </tr>
@@ -64,7 +64,7 @@ const otpEmailHtml = (otp, name = "there", minutes = 5) => `
             <td style="background:#f8fafc;padding:20px 32px;border-top:1px solid #e2e8f0;">
               <p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8;text-align:center;">
                 Didn't request this? You can safely ignore this email.<br />
-                © ${new Date().getFullYear()} KhataBook Wholesale
+                © ${new Date().getFullYear()} YourMart
               </p>
             </td>
           </tr>
@@ -76,11 +76,21 @@ const otpEmailHtml = (otp, name = "there", minutes = 5) => `
 </body>
 </html>`;
 
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;",
+    })[character]);
+}
+
 const sendOtp = async (email,name, otp) => {
     return await transporter.sendMail({
         from: process.env.EMAIL_USER,
         to: email,
-        subject: "KhataBook Email Verification",
+        subject: "Your YourMart verification code",
         text: `Your OTP is ${otp}. It expires in 5 minutes.`,
         html: otpEmailHtml(otp, name, 5),
     })

@@ -1,5 +1,15 @@
 const mongoose = require("mongoose");
 
+const shippingAddressSchema = new mongoose.Schema({
+    recipientName: { type: String, trim: true, maxlength: 120 },
+    phone: { type: String, trim: true, maxlength: 32 },
+    street: { type: String, trim: true, maxlength: 200 },
+    city: { type: String, trim: true, maxlength: 100 },
+    state: { type: String, trim: true, maxlength: 100 },
+    postalCode: { type: String, trim: true, maxlength: 20 },
+    country: { type: String, trim: true, maxlength: 80 },
+}, { _id: false });
+
 const orderItemSchema = new mongoose.Schema({
     product: {
         type: mongoose.Schema.Types.ObjectId,
@@ -48,6 +58,26 @@ const orderSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0,
+    },
+    shippingAddress: {
+        type: shippingAddressSchema,
+        default: undefined,
+    },
+    paymentProvider: {
+        type: String,
+        enum: ["", "razorpay", "test"],
+        default: "",
+    },
+    paymentStatus: {
+        type: String,
+        enum: ["pending", "paid", "failed", "simulated"],
+        default: "pending",
+        required: true,
+    },
+    paymentReference: {
+        type: String,
+        trim: true,
+        default: "",
     },
     razorpayOrderId: {
         type: String,

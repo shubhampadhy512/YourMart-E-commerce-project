@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { Link } from "react-router-dom";
 import { addTocart } from "../features/yourCart";
+import { useToast } from "../context/ToastContext";
 import "./InfoProduct.css";
 
 function InfoProduct() {
     const dispatch = useDispatch();
+    const showToast = useToast();
     const product = useSelector((state) => state.info.selectedItem);
+    const cartItems = useSelector((state) => state.cart.cartitem);
     const [quantitySelection, setQuantitySelection] = useState({ productId: null, value: 1 });
     const [imageSelection, setImageSelection] = useState(null);
+    const [cartFeedback, setCartFeedback] = useState(null);
     const productId = product?._id ?? product?.id;
     const stockValue = Number(product?.stock ?? 0);
     const availableStock = Number.isFinite(stockValue) ? Math.max(0, stockValue) : 0;
@@ -29,12 +34,44 @@ function InfoProduct() {
         (_, index) => index + 1
     );
 
-    if (!product) return <div className="loader">No product selected.</div>;
+    if (!product) {
+        return (
+            <main className="product-not-found" aria-labelledby="product-not-found-title">
+                <div>
+                    <span className="brand-link">YOURMART / PRODUCT</span>
+                    <h1 id="product-not-found-title">Product not found</h1>
+                    <p>We couldn't find this product. It may have been removed or the link may be incomplete.</p>
+                    <Link className="product-not-found-link" to="/">Back to shop</Link>
+                </div>
+            </main>
+        );
+    }
 
     const totalPrice = (Number(product.price) * quantity).toFixed(2);
     const handleAddToCart = () => {
         if (quantity < 1 || quantity > availableStock) return;
+
+        const existingItem = cartItems.find(
+            (item) => String(item._id ?? item.id) === String(productId)
+        );
+        const nextQuantity = Number(existingItem?.quantity || 0) + quantity;
+        if (nextQuantity > availableStock) {
+            setCartFeedback({
+                type: "error",
+                message: `Only ${availableStock} available. Your cart already has ${existingItem.quantity}.`,
+            });
+            return;
+        }
+
         dispatch(addTocart({ ...product, quantity, itemPrice: totalPrice }));
+        const message = existingItem
+            ? `Added ${quantity} more. Cart quantity: ${nextQuantity}.`
+            : `${product.title} added to your cart.`;
+        setCartFeedback({
+            type: "success",
+            message,
+        });
+        showToast(message);
     };
 
     return (
@@ -118,6 +155,14 @@ function InfoProduct() {
                     >
                         {availableStock === 0 ? "Unavailable" : "Add to Cart"}
                     </button>
+                    {cartFeedback && (
+                        <p
+                            className={`cart-add-feedback is-${cartFeedback.type}`}
+                            role={cartFeedback.type === "error" ? "alert" : "status"}
+                        >
+                            {cartFeedback.message}
+                        </p>
+                    )}
                     <div className="footer-info">
                         <p>Sold by <b>{product.brand || "YourMart seller"}</b></p>
                         <p>Category <b>{product.category || "Other"}</b></p>

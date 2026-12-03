@@ -9,8 +9,9 @@ const connectMongoose = require("../db/connectdb.js");
 const User = require("../models/user.model.js");
 
 async function seedAdmin() {
-    if (process.env.NODE_ENV === "production") {
-        throw new Error("Admin seeding is disabled in production.");
+    const isProduction = process.env.NODE_ENV === "production";
+    if (isProduction && process.env.ALLOW_PRODUCTION_ADMIN_BOOTSTRAP !== "true") {
+        throw new Error("Production admin bootstrap requires ALLOW_PRODUCTION_ADMIN_BOOTSTRAP=true.");
     }
 
     const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -34,6 +35,10 @@ async function seedAdmin() {
     await connectMongoose();
 
     try {
+        if (isProduction && await User.exists({ role: "admin" })) {
+            throw new Error("A production admin already exists; refusing to replace or add another.");
+        }
+
         let admin = await User.findOne({ email: adminEmail });
 
         if (!admin) {

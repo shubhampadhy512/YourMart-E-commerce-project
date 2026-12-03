@@ -17,3 +17,13 @@
     font: inherit;
     cursor: pointer;
 }
+
+@media (max-width: 560px) {
+    .session-error {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.85rem;
+        text-align: center;
+    }
+}

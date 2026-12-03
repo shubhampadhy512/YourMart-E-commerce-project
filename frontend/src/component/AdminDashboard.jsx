@@ -1,8 +1,10 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../lib/api";
 import { getAllCatalogProducts, normalizeCatalogProduct } from "../lib/catalogProducts";
+import { AdminOverviewSkeleton, SkeletonList, SkeletonTable } from "./Skeletons";
 import "./AdminDashboard.css";
 
 const sections = [
@@ -133,6 +135,7 @@ function OrdersTable({ orders, onDetails, onStatusChange, busyOrderId, compact =
 }
 
 function AdminDashboard() {
+    const showToast = useToast();
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedSection = searchParams.get("tab");
@@ -181,6 +184,11 @@ function AdminDashboard() {
     });
     const [errors, setErrors] = useState({});
     const [notice, setNotice] = useState("");
+
+    const notifySuccess = (message) => {
+        setNotice(message);
+        showToast(message);
+    };
 
     const setError = useCallback((key, message) => {
         setErrors((current) => ({ ...current, [key]: message }));
@@ -357,7 +365,7 @@ function AdminDashboard() {
                 delete next[targetUser._id];
                 return next;
             });
-            setNotice("User role updated.");
+            notifySuccess("User role updated.");
         } catch (error) {
             setError("users", getErrorMessage(error, "Unable to update this user's role."));
         } finally {
@@ -382,7 +390,7 @@ function AdminDashboard() {
             setUsers((current) => current.map((item) => (
                 item._id === targetUser._id ? { ...item, ...(result.user || { isBlocked: nextBlocked }) } : item
             )));
-            setNotice(result.message || "User access updated.");
+            notifySuccess(result.message || "User access updated.");
         } catch (error) {
             setError("users", getErrorMessage(error, "Unable to update this user's access."));
         } finally {
@@ -400,7 +408,7 @@ function AdminDashboard() {
                 method: "DELETE",
             });
             setUsers((current) => current.filter((item) => item._id !== targetUser._id));
-            setNotice(result.message || "User deleted.");
+            notifySuccess(result.message || "User deleted.");
             void Promise.all([loadUsers(), loadProducts(), loadStats()]);
         } catch (error) {
             setError("users", getErrorMessage(error, "Unable to delete this user."));
@@ -430,7 +438,7 @@ function AdminDashboard() {
         const path = editingProductId ? `/api/products/${encodeURIComponent(editingProductId)}` : "/api/products";
         try {
             const result = await apiRequest(path, { method: editingProductId ? "PUT" : "POST", body });
-            setNotice(result.message || "Product saved.");
+            notifySuccess(result.message || "Product saved.");
             resetProductForm();
             await Promise.all([loadProducts(), loadStats()]);
         } catch (error) {
@@ -460,7 +468,7 @@ function AdminDashboard() {
         try {
             const result = await apiRequest(`/api/products/${encodeURIComponent(product._id)}`, { method: "DELETE" });
             if (editingProductId === product._id) resetProductForm();
-            setNotice(result.message || "Product deleted.");
+            notifySuccess(result.message || "Product deleted.");
             await Promise.all([loadProducts(), loadStats()]);
         } catch (error) {
             setError("products", getErrorMessage(error, "Unable to delete this product."));
@@ -482,7 +490,7 @@ function AdminDashboard() {
             setOrders((current) => current.map((item) => item._id === order._id ? { ...item, ...updated } : item));
             setRecentOrders((current) => current.map((item) => item._id === order._id ? { ...item, ...updated } : item));
             if (selectedOrder?._id === order._id) setSelectedOrder((current) => ({ ...current, ...updated }));
-            setNotice(`Order updated to ${status}.`);
+            notifySuccess(`Order updated to ${status}.`);
             void loadStats();
         } catch (error) {
             setError("orders", getErrorMessage(error, "Unable to update this order."));
@@ -505,7 +513,7 @@ function AdminDashboard() {
             });
             await loadCategories();
             setCategoryName("");
-            setNotice(result.message || "Category added.");
+            notifySuccess(result.message || "Category added.");
         } catch (error) {
             setError("categories", getErrorMessage(error, "Unable to add this category."));
         } finally {
@@ -529,7 +537,7 @@ function AdminDashboard() {
             )));
             setEditingCategoryId("");
             setEditingCategoryName("");
-            setNotice(result.message || "Category renamed.");
+            notifySuccess(result.message || "Category renamed.");
         } catch (error) {
             setError("categories", getErrorMessage(error, "Unable to rename this category."));
         } finally {
@@ -545,7 +553,7 @@ function AdminDashboard() {
         try {
             const result = await apiRequest(`/api/admin/categories/${encodeURIComponent(category._id)}`, { method: "DELETE" });
             setCategories((current) => current.filter((item) => item._id !== category._id));
-            setNotice(result.message || "Category deleted.");
+            notifySuccess(result.message || "Category deleted.");
         } catch (error) {
             setError("categories", getErrorMessage(error, "Unable to delete this category."));
         } finally {
@@ -568,6 +576,7 @@ function AdminDashboard() {
         anchor.click();
         anchor.remove();
         URL.revokeObjectURL(url);
+        showToast("CSV report exported.");
     };
 
     const refreshActive = () => {
@@ -617,23 +626,23 @@ function AdminDashboard() {
                 >
                     {activeSection === "overview" && (
                         <section aria-label="Store overview">
-                            <div className="admin-stat-grid">
-                                {[
-                                    ["Total sales", money(stats.totalSales), "Across all orders"],
-                                    ["Orders", stats.totalOrders, "Storewide orders"],
-                                    ["Users", stats.totalUsers, "Registered accounts"],
-                                    ["Products", stats.totalProducts, "Catalog listings"],
-                                ].map(([label, value, caption]) => (
-                                    <article className="admin-stat-card" key={label}>
-                                        <span>{label}</span><strong>{value}</strong><small>{caption}</small>
-                                    </article>
-                                ))}
-                            </div>
                             {errors.stats && <p className="admin-error" role="alert">{errors.stats}</p>}
                             {loading.stats ? (
-                                <p className="admin-loading" role="status">Loading store overview…</p>
+                                <AdminOverviewSkeleton />
                             ) : (
                                 <>
+                                    <div className="admin-stat-grid">
+                                        {[
+                                            ["Total sales", money(stats.totalSales), "Across all orders"],
+                                            ["Orders", stats.totalOrders, "Storewide orders"],
+                                            ["Users", stats.totalUsers, "Registered accounts"],
+                                            ["Products", stats.totalProducts, "Catalog listings"],
+                                        ].map(([label, value, caption]) => (
+                                            <article className="admin-stat-card" key={label}>
+                                                <span>{label}</span><strong>{value}</strong><small>{caption}</small>
+                                            </article>
+                                        ))}
+                                    </div>
                                     <section className="admin-card admin-chart-card">
                                         <div className="admin-card-heading">
                                             <div><span className="admin-card-kicker">PERFORMANCE</span><h2>Sales over time</h2></div>
@@ -697,7 +706,7 @@ function AdminDashboard() {
                                 </button>
                             </div>
                             {errors.users && <p className="admin-error" role="alert">{errors.users}</p>}
-                            {loading.users ? <p className="admin-loading" role="status">Loading users…</p> : users.length === 0 ? (
+                            {loading.users ? <SkeletonTable columns={4} label="Loading users" rows={5} /> : users.length === 0 ? (
                                 <p className="admin-empty">No users match these filters.</p>
                             ) : (
                                 <div className="admin-table-wrap">
@@ -763,7 +772,9 @@ function AdminDashboard() {
                         <section className="admin-card" aria-labelledby="admin-products-heading">
                             <div className="admin-card-heading">
                                 <div><span className="admin-card-kicker">CATALOG</span><h2 id="admin-products-heading">Product management</h2></div>
-                                <span className="admin-count">{filteredProducts.length} products</span>
+                                <span aria-live="polite" className="admin-count">
+                                    {loading.products ? "Loading products…" : `${filteredProducts.length} ${filteredProducts.length === 1 ? "product" : "products"}`}
+                                </span>
                             </div>
                             {errors.products && <p className="admin-error" role="alert">{errors.products}</p>}
                             <div className="admin-product-layout">
@@ -804,7 +815,9 @@ function AdminDashboard() {
                                             </select>
                                         </label>
                                     </div>
-                                    {loading.products ? <p className="admin-loading" role="status">Loading products…</p> : filteredProducts.length === 0 ? (
+                                    {loading.products ? <SkeletonList className="skeleton-admin-products" count={4} label="Loading products" /> : products.length === 0 ? (
+                                        errors.products ? null : <p className="admin-empty">There are no products in the catalog yet. Add the first one using the form.</p>
+                                    ) : filteredProducts.length === 0 ? (
                                         <p className="admin-empty">No products match these filters.</p>
                                     ) : (
                                         <div className="admin-product-list">
@@ -841,7 +854,7 @@ function AdminDashboard() {
                                 <button className="admin-button" disabled={loading.orders} onClick={loadOrders} type="button">{loading.orders ? "Filtering…" : "Apply filters"}</button>
                             </div>
                             {errors.orders && <p className="admin-error" role="alert">{errors.orders}</p>}
-                            {loading.orders ? <p className="admin-loading" role="status">Loading orders…</p> : createElement(OrdersTable, {
+                            {loading.orders ? <SkeletonTable columns={5} label="Loading orders" rows={5} /> : createElement(OrdersTable, {
                                 onDetails: setSelectedOrder,
                                 onStatusChange: changeOrderStatus,
                                 orders,
@@ -861,7 +874,7 @@ function AdminDashboard() {
                                 <label className="admin-field"><span>Add category</span><input maxLength={100} onChange={(event) => setCategoryName(event.target.value)} placeholder="For example, Home & Living" required value={categoryName} /></label>
                                 <button className="admin-button" disabled={busyCategory} type="submit">{busyCategory ? "Adding…" : "Add category"}</button>
                             </form>
-                            {loading.categories ? <p className="admin-loading" role="status">Loading categories…</p> : categories.length === 0 ? (
+                            {loading.categories ? <SkeletonList className="skeleton-admin-categories" count={4} label="Loading categories" /> : categories.length === 0 ? (
                                 <p className="admin-empty">No categories yet. Add one above.</p>
                             ) : (
                                 <ul className="admin-category-list">
@@ -891,7 +904,7 @@ function AdminDashboard() {
                     {activeSection === "reports" && (
                         <section aria-label="Store reports">
                             {errors.stats && <p className="admin-error" role="alert">{errors.stats}</p>}
-                            {loading.stats ? <p className="admin-loading" role="status">Loading reports…</p> : (
+                            {loading.stats ? <AdminOverviewSkeleton reports /> : (
                                 <div className="admin-report-grid">
                                     <section className="admin-card">
                                         <div className="admin-card-heading"><div><span className="admin-card-kicker">LEADERS</span><h2>Top sellers</h2></div></div>
@@ -933,7 +946,20 @@ function AdminDashboard() {
                             <div><dt>Email</dt><dd>{selectedOrder.user?.email || "—"}</dd></div>
                             <div><dt>Placed</dt><dd>{selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : "—"}</dd></div>
                             <div><dt>Status</dt><dd><span className={`admin-status-pill is-${selectedOrder.status}`}>{selectedOrder.status}</span></dd></div>
-                            <div><dt>Payment reference</dt><dd>{selectedOrder.razorpayPaymentId || "—"}</dd></div>
+                            <div><dt>Payment method</dt><dd>{selectedOrder.paymentProvider === "test" ? "Demo simulator (no charge)" : selectedOrder.paymentProvider || "—"}</dd></div>
+                            <div><dt>Payment status</dt><dd>{selectedOrder.paymentStatus === "simulated" ? "Simulated — no payment processed" : selectedOrder.paymentStatus || "—"}</dd></div>
+                            <div><dt>Payment reference</dt><dd>{selectedOrder.paymentReference || selectedOrder.razorpayPaymentId || "—"}</dd></div>
+                            {selectedOrder.shippingAddress && (
+                                <div>
+                                    <dt>Deliver to</dt>
+                                    <dd>
+                                        {selectedOrder.shippingAddress.recipientName}<br />
+                                        {selectedOrder.shippingAddress.street}, {selectedOrder.shippingAddress.city}<br />
+                                        {selectedOrder.shippingAddress.state} {selectedOrder.shippingAddress.postalCode}<br />
+                                        {selectedOrder.shippingAddress.country} · {selectedOrder.shippingAddress.phone}
+                                    </dd>
+                                </div>
+                            )}
                         </dl>
                         <h3>Items</h3>
                         <ul className="admin-order-items">

@@ -450,37 +450,68 @@ const getUserdetails = asyncHandler(async (req, res) => {
     })
 })
 
+function normalizeUserDetails(details, currentStoreName = "") {
+    const invalid = (message) => {
+        const error = new Error(message);
+        error.statusCode = 400;
+        return error;
+    };
+
+    if (!details || typeof details !== "object" || Array.isArray(details)) {
+        throw invalid("Enter your account details.");
+    }
+
+    const username = typeof details.username === "string" ? details.username.trim() : "";
+    const phonenumber = typeof details.phonenumber === "string" ? details.phonenumber.trim() : "";
+    const addresses = typeof details.addresses === "string" ? details.addresses.trim() : "";
+    const storename = details.storename === undefined
+        ? String(currentStoreName || "").trim()
+        : typeof details.storename === "string"
+            ? details.storename.trim()
+            : null;
+
+    if (!username || username.length > 120) {
+        throw invalid("Your name is required and must be 120 characters or fewer.");
+    }
+    if (!addresses || addresses.length > 500) {
+        throw invalid("Your address is required and must be 500 characters or fewer.");
+    }
+    if (!/^[+()\d\s-]+$/.test(phonenumber) || phonenumber.replace(/\D/g, "").length < 7 || phonenumber.length > 32) {
+        throw invalid("Enter a valid phone number (up to 32 characters).");
+    }
+    if (storename === null || storename.length > 80) {
+        throw invalid("Store name must be 80 characters or fewer.");
+    }
+
+    return { username, phonenumber, addresses, storename };
+}
+
 const UpdateUserData = asyncHandler(async (req, res) => {
-    const { addresses, phonenumber, username, storename } = req.body
-
-    const user_id = req.user._id
-
-    const user = await User.findById(user_id)
-
-    if (!addresses || !username || !phonenumber) {
-        return res.status(400).json({
-            message: 'All field is required'
-        })
+    const user = await User.findById(req.user._id).select("-password -refreshToken");
+    if (!user) {
+        return res.status(404).json({ message: "Account not found." });
     }
 
-    if (user.addresses === addresses && user.username === username && user.phonenumber === phonenumber && user.storename === storename) {
-        return res.status(400).json({
-            message: "Nothing updata in your account details"
-        })
+    const details = normalizeUserDetails(req.body, user.storename);
+    const unchanged = user.username === details.username
+        && user.phonenumber === details.phonenumber
+        && user.addresses === details.addresses
+        && (user.storename || "") === details.storename;
+    if (unchanged) {
+        return res.status(200).json({
+            message: "Your account details are already up to date.",
+            user,
+        });
     }
 
-    await User.findByIdAndUpdate(user_id, {
-        username: username,
-        storename: storename,
-        phonenumber: phonenumber,
-        addresses: addresses
-    })
-
+    Object.assign(user, details);
+    await user.save();
 
     return res.status(200).json({
-        message: 'Successfully update!!!'
-    })
-})
+        message: "Your account details were updated.",
+        user,
+    });
+});
 
 const getSalesRoleRequest = asyncHandler(async (req, res) => {
     return res.status(200).json({
@@ -709,6 +740,7 @@ module.exports = {
     VerifyOtp,
     getUserdetails,
     UpdateUserData,
+    normalizeUserDetails,
     getSalesRoleRequest,
     createSalesRoleRequest,
     listSalesRoleRequests,

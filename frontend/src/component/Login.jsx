@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import { apiRequest } from "../lib/api";
+import { useToast } from "../context/ToastContext";
 import "./Login.css";
 
 function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { signIn } = useAuth();
+    const showToast = useToast();
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -35,7 +38,13 @@ function Login() {
             }
 
             signIn(result.user);
-            navigate("/dashboard", { replace: true });
+            showToast("Signed in successfully.");
+            const requestedPath = location.state?.from;
+            const destination = typeof requestedPath === "string" && requestedPath.startsWith("/")
+                && !requestedPath.startsWith("//")
+                ? requestedPath
+                : "/dashboard";
+            navigate(destination, { replace: true });
         } catch (requestError) {
             setError(requestError instanceof TypeError
                 ? "Unable to reach the server. Check your connection and try again."

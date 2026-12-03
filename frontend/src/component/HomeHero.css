@@ -416,6 +416,7 @@
     }
 
     .home-hero-feature-card,
+    .home-hero-skeleton,
     .home-hero-empty {
         width: min(58%, 18rem);
     }
@@ -456,6 +457,7 @@
     }
 
     .home-hero-feature-card,
+    .home-hero-skeleton,
     .home-hero-empty {
         width: 61%;
     }

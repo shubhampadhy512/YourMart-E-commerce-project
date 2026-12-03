@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { SkeletonBlock } from "./Skeletons";
+import { useToast } from "../context/ToastContext";
 import "./SellerRoleRequests.css";
 
 function SalesRoleRequest() {
@@ -19,6 +21,7 @@ function SalesRoleRequest() {
     const [notice, setNotice] = useState("");
     const { refreshSession } = useAuth();
     const navigate = useNavigate();
+    const showToast = useToast();
 
     useEffect(() => {
         let isActive = true;
@@ -75,6 +78,7 @@ function SalesRoleRequest() {
                 agreedToSellerGuidelines: false,
             });
             setNotice(result.message || "Your request has been sent to the admin.");
+            showToast(result.message || "Your seller access request has been sent.");
         } catch (requestError) {
             setError(requestError instanceof Error
                 ? requestError.message
@@ -117,7 +121,10 @@ function SalesRoleRequest() {
                 <section className="seller-request-card" aria-labelledby="seller-request-title">
                     <h2 id="seller-request-title">Seller access request</h2>
                     {loading ? (
-                        <p className="seller-request-feedback" role="status">Checking your request…</p>
+                        <div className="seller-request-skeleton" role="status" aria-label="Loading seller access request">
+                            <SkeletonBlock />
+                            <SkeletonBlock />
+                        </div>
                     ) : (
                         <>
                             {request && (

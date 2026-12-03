@@ -4,10 +4,20 @@ app.set("trust proxy", 1);
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
-const clientOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
+const configuredOrigins = (process.env.CORS_ORIGIN || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins.length
+    ? configuredOrigins
+    : process.env.NODE_ENV === "production"
+        ? []
+        : ["http://localhost:5173"]);
 const localDevelopmentOrigins = new Set([
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
 ]);
 
 app.use(cors({
@@ -15,7 +25,7 @@ app.use(cors({
         const isLocalDevelopmentOrigin =
             process.env.NODE_ENV !== "production" && localDevelopmentOrigins.has(origin);
 
-        if (!origin || origin === clientOrigin || isLocalDevelopmentOrigin) {
+        if (!origin || allowedOrigins.has(origin) || isLocalDevelopmentOrigin) {
             return callback(null, true);
         }
 

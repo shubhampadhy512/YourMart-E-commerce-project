@@ -11,7 +11,7 @@ const transporter = {
             },
             body: JSON.stringify({
                 sender: {
-                    name: "KhataBook Wholesale",
+                    name: "YourMart",
                     email: from || process.env.EMAIL_USER,
                 },
                 to: toList,

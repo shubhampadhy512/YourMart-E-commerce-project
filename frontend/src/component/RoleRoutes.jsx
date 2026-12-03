@@ -1,8 +1,14 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { SkeletonBlock } from "./Skeletons";
 
 function SessionLoading() {
-    return <p className="role-route-status" role="status">Checking your session…</p>;
+    return (
+        <div className="role-route-skeleton" role="status" aria-label="Checking your session">
+            <SkeletonBlock />
+            <SkeletonBlock />
+        </div>
+    );
 }
 
 export function RequireRole({ allowedRoles }) {

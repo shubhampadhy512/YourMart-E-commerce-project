@@ -12,8 +12,10 @@ import {
     UsersRound,
 } from "lucide-react";
 import SearchBarTab from "./SearchBarTab";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiRequest } from "../lib/api";
+import { useToast } from "../context/ToastContext";
+import { SkeletonBlock } from "./Skeletons";
 
 const roleLabels = {
     admin: "Admin",
@@ -30,13 +32,28 @@ const adminSections = [
     { id: "reports", label: "Reports", Icon: BarChart3 },
 ];
 
+const profileDraftFor = (account) => ({
+    username: account.username || "",
+    phonenumber: account.phonenumber || "",
+    addresses: account.addresses || "",
+    storename: account.storename || "",
+});
+
 function NavBar() {
-    const countitem = useSelector((state) => state.cart.cartitem.length);
+    const countitem = useSelector((state) => state.cart.cartitem.reduce(
+        (total, item) => total + Number(item.quantity || 1),
+        0
+    ));
     const location = useLocation();
     const navigate = useNavigate();
-    const { user, isLoading, signOut } = useAuth();
+    const { user, isLoading, signOut, updateUser } = useAuth();
+    const showToast = useToast();
     const [searchOpen, setSearchOpen] = useState(false);
     const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+    const [profileOpen, setProfileOpen] = useState(false);
+    const [profileDraft, setProfileDraft] = useState(null);
+    const [profileSaving, setProfileSaving] = useState(false);
+    const [profileFeedback, setProfileFeedback] = useState(null);
     const [logoutError, setLogoutError] = useState("");
     const [pendingRequestCount, setPendingRequestCount] = useState(0);
 
@@ -45,6 +62,47 @@ function NavBar() {
     const handleSearchedItem = useCallback(() => {
         navigate("/searchitem");
     }, [navigate]);
+
+    const openProfile = () => {
+        if (profileOpen) return;
+        setProfileDraft(profileDraftFor(user));
+        setProfileFeedback(null);
+        setProfileOpen(true);
+    };
+
+    const closeProfile = () => setProfileOpen(false);
+
+    const updateProfileDraft = (event) => {
+        setProfileDraft((current) => ({ ...current, [event.target.name]: event.target.value }));
+    };
+
+    const saveProfile = async (event) => {
+        event.preventDefault();
+        setProfileFeedback(null);
+        setProfileSaving(true);
+        try {
+            const result = await apiRequest("/api/v1/user/updateuserdetails", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(profileDraft),
+            });
+            if (!result.user) throw new Error("The server did not return updated account details.");
+            updateUser(result.user);
+            setProfileDraft(profileDraftFor(result.user));
+            setProfileFeedback({
+                type: "success",
+                message: result.message || "Your account details were updated.",
+            });
+            showToast(result.message || "Your account details were updated.");
+        } catch (error) {
+            setProfileFeedback({
+                type: "error",
+                message: error instanceof Error ? error.message : "Unable to update your account details.",
+            });
+        } finally {
+            setProfileSaving(false);
+        }
+    };
 
     useEffect(() => {
         if (isLoading || user?.role !== "admin") return undefined;
@@ -71,6 +129,7 @@ function NavBar() {
         setLogoutError("");
         try {
             await signOut();
+            showToast("You have been signed out.");
             navigate("/");
         } catch (error) {
             setLogoutError(error instanceof Error ? error.message : "Unable to sign out.");
@@ -258,17 +317,141 @@ function NavBar() {
 
                 <div className="nav-account">
                     {isLoading ? (
-                        <span className="nav-loading" role="status">Checking account…</span>
+                        <span className="nav-loading" role="status" aria-label="Checking account">
+                            <SkeletonBlock className="nav-loading-avatar" />
+                            <SkeletonBlock className="nav-loading-label" />
+                        </span>
                     ) : user ? (
                         <>
-                            <div className="nav-user" title={displayName}>
-                                <span aria-hidden="true" className="nav-avatar">
-                                    {displayName.charAt(0).toUpperCase()}
-                                </span>
-                                <span className="nav-user-details">
-                                    <strong>{displayName}</strong>
-                                    <small>{roleLabels[user.role] || "Account"}</small>
-                                </span>
+                            <div
+                                className="nav-profile-menu"
+                                onBlur={(event) => {
+                                    if (!event.currentTarget.contains(event.relatedTarget)) closeProfile();
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Escape") closeProfile();
+                                }}
+                                onMouseEnter={openProfile}
+                                onMouseLeave={(event) => {
+                                    const profileForm = event.currentTarget.querySelector(".nav-profile-form");
+                                    if (!profileForm?.contains(document.activeElement)) closeProfile();
+                                }}
+                            >
+                                <button
+                                    aria-controls="nav-profile-panel"
+                                    aria-expanded={profileOpen}
+                                    aria-haspopup="dialog"
+                                    className="nav-user nav-profile-trigger"
+                                    onClick={() => profileOpen ? closeProfile() : openProfile()}
+                                    title={displayName}
+                                    type="button"
+                                >
+                                    <span aria-hidden="true" className="nav-avatar">
+                                        {displayName.charAt(0).toUpperCase()}
+                                    </span>
+                                    <span className="nav-user-details">
+                                        <strong>{displayName}</strong>
+                                        <small>{roleLabels[user.role] || "Account"}</small>
+                                    </span>
+                                </button>
+                                {profileOpen && profileDraft && (
+                                    <section
+                                        aria-labelledby="nav-profile-title"
+                                        className="nav-profile-panel"
+                                        id="nav-profile-panel"
+                                        role="dialog"
+                                    >
+                                        <div className="nav-profile-heading">
+                                            <div>
+                                                <span>YOUR ACCOUNT</span>
+                                                <h2 id="nav-profile-title">Personal details</h2>
+                                            </div>
+                                            <button
+                                                aria-label="Close account details"
+                                                className="nav-profile-close"
+                                                onClick={closeProfile}
+                                                type="button"
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                        <form className="nav-profile-form" onSubmit={saveProfile}>
+                                            <label>
+                                                <span>Full name</span>
+                                                <input
+                                                    autoComplete="name"
+                                                    maxLength="120"
+                                                    name="username"
+                                                    onChange={updateProfileDraft}
+                                                    required
+                                                    value={profileDraft.username}
+                                                />
+                                            </label>
+                                            <div className="nav-profile-email">
+                                                <span>Email</span>
+                                                <strong>{user.email}</strong>
+                                                <small>Email changes require account verification.</small>
+                                            </div>
+                                            <label>
+                                                <span>Phone number</span>
+                                                <input
+                                                    autoComplete="tel"
+                                                    maxLength="32"
+                                                    name="phonenumber"
+                                                    onChange={updateProfileDraft}
+                                                    required
+                                                    type="tel"
+                                                    value={profileDraft.phonenumber}
+                                                />
+                                            </label>
+                                            <label>
+                                                <span>Address</span>
+                                                <textarea
+                                                    autoComplete="street-address"
+                                                    maxLength="500"
+                                                    name="addresses"
+                                                    onChange={updateProfileDraft}
+                                                    required
+                                                    rows="3"
+                                                    value={profileDraft.addresses}
+                                                />
+                                            </label>
+                                            {user.role === "sales_person" && (
+                                                <label>
+                                                    <span>Store name</span>
+                                                    <input
+                                                        autoComplete="organization"
+                                                        maxLength="80"
+                                                        name="storename"
+                                                        onChange={updateProfileDraft}
+                                                        value={profileDraft.storename}
+                                                    />
+                                                </label>
+                                            )}
+                                            {profileFeedback && (
+                                                <p className={`nav-profile-feedback is-${profileFeedback.type}`} role={profileFeedback.type === "error" ? "alert" : "status"}>
+                                                    {profileFeedback.message}
+                                                </p>
+                                            )}
+                                            <div className="nav-profile-actions">
+                                                <button
+                                                    className="nav-profile-cancel"
+                                                    onClick={closeProfile}
+                                                    type="button"
+                                                >
+                                                    Close
+                                                </button>
+                                                <button
+                                                    className="nav-profile-save"
+                                                    disabled={profileSaving}
+                                                    type="submit"
+                                                >
+                                                    {profileSaving ? "Saving…" : "Save details"}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </section>
+                                )}
                             </div>
                             <button className="nav-logout" onClick={handleLogout} type="button">
                                 Sign out

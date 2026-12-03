@@ -10,6 +10,7 @@ import { store } from './store/store.js';
 import { Provider } from "react-redux";
 import InfoProduct from './component/InfoProduct.jsx';
 import Addcart from './component/Addcart.jsx';
+import Checkout from './component/Checkout.jsx';
 import Login from './component/Login.jsx';
 import Register from './component/Register.jsx';
 import RoleWorkspace from './component/RoleWorkspace.jsx';
@@ -18,7 +19,8 @@ import SalesRoleRequest from './component/SalesRoleRequest.jsx';
 import AdminSalesRoleRequests from './component/AdminSalesRoleRequests.jsx';
 import AdminDashboard from './component/AdminDashboard.jsx';
 import { RequireRole, StorefrontAccess } from './component/RoleRoutes.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider } from './context/AuthProvider.jsx';
+import { ToastProvider } from './component/ToastProvider.jsx';
 const router = createBrowserRouter([{
   path: '/',
   element: <App />,
@@ -31,6 +33,13 @@ const router = createBrowserRouter([{
         children: [{
           index: true,
           element: <HomeItem />
+        }]
+      },
+      {
+        element: <RequireRole allowedRoles={["user", "sales_person"]} />,
+        children: [{
+          path: "checkout",
+          element: <Checkout />
         }]
       },
       {
@@ -95,7 +104,9 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </Provider>
   </StrictMode>,

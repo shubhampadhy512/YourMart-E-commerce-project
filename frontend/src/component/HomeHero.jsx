@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { SkeletonBlock } from "./Skeletons";
 import "./HomeHero.css";
 
 function getImage(product) {
@@ -185,14 +186,21 @@ function HomeHero({ products = [], isLoading = false }) {
                             </div>
                         </article>
                     ) : (
-                        <div className="home-hero-empty" role="status">
-                            <span aria-hidden="true" className="home-hero-empty-mark">Y</span>
-                            <span>
-                                {isLoading
-                                    ? "Loading the live collection"
-                                    : "Featured products are unavailable right now"}
-                            </span>
-                        </div>
+                        isLoading ? (
+                            <div className="home-hero-skeleton" role="status" aria-label="Loading featured products">
+                                <SkeletonBlock className="home-hero-skeleton-image" />
+                                <div className="home-hero-skeleton-details">
+                                    <SkeletonBlock />
+                                    <SkeletonBlock />
+                                    <SkeletonBlock />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="home-hero-empty" role="status">
+                                <span aria-hidden="true" className="home-hero-empty-mark">Y</span>
+                                <span>Featured products are unavailable right now</span>
+                            </div>
+                        )
                     )}
 
                     {featuredProducts.slice(1).map((product, index) => (

@@ -2,14 +2,14 @@
 .search-component {
     position: relative;
     /* Crucial for absolute positioning of suggestions */
-    width: 27rem;
+    width: min(27rem, 100%);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* The Search Bar Box */
 .search-container {
     display: flex;
-    width: 27rem;
+    width: 100%;
     height: 45px;
     /* Increased height for better centering */
     justify-content: space-between;

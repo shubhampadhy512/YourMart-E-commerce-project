@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { getAllCatalogProducts, normalizeCatalogProduct } from "../lib/catalogProducts";
 import { infoItem, Tyesofproduct } from "../features/infoItem";
+import { ProductGridSkeleton } from "./Skeletons";
 import "./HomeItem.css";
 
 const formatPrice = (price) => new Intl.NumberFormat("en-IN", {
@@ -64,8 +65,8 @@ function HomeItem({ onProductsLoaded }) {
 
     if (loading) {
         return (
-            <div className="loader-container">
-                <h2 className="loading-text">Loading products…</h2>
+            <div className="home-wrapper">
+                <ProductGridSkeleton sections={2} cardsPerSection={4} />
             </div>
         );
     }
