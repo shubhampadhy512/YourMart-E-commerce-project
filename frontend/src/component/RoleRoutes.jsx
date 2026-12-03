@@ -1,13 +1,9 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
-import { SkeletonBlock } from "./Skeletons";
 
 function SessionLoading() {
     return (
-        <div className="role-route-skeleton" role="status" aria-label="Checking your session">
-            <SkeletonBlock />
-            <SkeletonBlock />
-        </div>
+        <p className="role-route-checking" role="status">Checking your session…</p>
     );
 }
 

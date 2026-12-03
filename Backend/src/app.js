@@ -8,8 +8,21 @@ const configuredOrigins = (process.env.CORS_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+const normalizedConfiguredOrigins = configuredOrigins.map((origin) => {
+    let parsedOrigin;
+    try {
+        parsedOrigin = new URL(origin);
+    } catch {
+        throw new Error(`Invalid CORS_ORIGIN entry: ${origin}`);
+    }
+
+    if (!["http:", "https:"].includes(parsedOrigin.protocol)) {
+        throw new Error(`CORS_ORIGIN must use HTTP or HTTPS: ${origin}`);
+    }
+    return parsedOrigin.origin;
+});
 const allowedOrigins = new Set(configuredOrigins.length
-    ? configuredOrigins
+    ? normalizedConfiguredOrigins
     : process.env.NODE_ENV === "production"
         ? []
         : ["http://localhost:5173"]);

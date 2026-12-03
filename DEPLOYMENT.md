@@ -7,7 +7,7 @@ This deployment is configured for a **portfolio demonstration**, not commercial 
 1. Push this repository to GitHub and create a Render Blueprint from the repository root using `render.yaml`.
 2. Set the prompted secret values:
    - `MONGO_URI`: a dedicated MongoDB Atlas database URI. Configure Atlas network access for Render; never use a production customer database for this demo.
-   - `CORS_ORIGIN`: the exact production Vercel origin, for example `https://yourmart-demo.vercel.app` (no trailing slash).
+   - `CORS_ORIGIN`: `https://your-mart-e-commerce-project.vercel.app`. Add any other production/preview origins as comma-separated values only when needed.
    - `BREVO_API_KEY` and `EMAIL_USER`: a verified Brevo sender is required for email OTP registration.
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`: required for product image uploads.
 3. Keep the generated access/refresh token secrets private. Do not copy secrets into source files or commit a `.env` file.
@@ -20,7 +20,7 @@ The Blueprint explicitly enables the demo checkout in production using both `ENA
 2. Keep the Vite build command (`npm run build`) and output directory (`dist`).
 3. After Render creates the API service, update the API rewrite destination in `frontend/vercel.json` from `yourmart-api.onrender.com` to the exact Render service hostname if it differs.
 4. Do not set `VITE_API_BASE_URL` in Vercel. Production defaults to same-origin `/api` requests, which the Vercel rewrite proxies to Render and avoids relying on cross-site browser cookies.
-5. Add the final Vercel production origin to Render's `CORS_ORIGIN`, then redeploy the backend.
+5. Confirm Render's `CORS_ORIGIN` is `https://your-mart-e-commerce-project.vercel.app`, then redeploy the backend. A trailing slash is normalized.
 
 For Vercel preview deployments, add each preview origin to `CORS_ORIGIN` only if you intend to use it. The API rejects unlisted browser origins.
 

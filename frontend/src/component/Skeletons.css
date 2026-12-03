@@ -168,27 +168,6 @@
     width: 56%;
 }
 
-.role-route-skeleton {
-    display: grid;
-    width: min(760px, calc(100% - 2rem));
-    gap: 1rem;
-    margin: 3rem auto;
-    padding: 1.4rem;
-    border: 1px solid #e6e9e2;
-    border-radius: 14px;
-    background: #fff;
-}
-
-.role-route-skeleton .skeleton-shape:first-child {
-    width: 45%;
-    height: 1.4rem;
-}
-
-.role-route-skeleton .skeleton-shape:last-child {
-    width: 80%;
-    height: 0.9rem;
-}
-
 .seller-request-skeleton {
     display: grid;
     gap: 0.85rem;

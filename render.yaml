@@ -21,7 +21,7 @@ services:
       - key: REFRESH_TOKEN_EXPIRY
         value: 7d
       - key: CORS_ORIGIN
-        sync: false
+        value: https://your-mart-e-commerce-project.vercel.app
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_USER
