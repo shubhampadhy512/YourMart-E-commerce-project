@@ -4,7 +4,9 @@ if (process.env.NODE_ENV === "production") {
     const requiredEnvironment = [
         "MONGO_URI",
         "ACCESS_TOKEN_SECRET",
+        "ACCESS_TOKEN_EXPIRY",
         "REFRESH_TOKEN_SECRET",
+        "REFRESH_TOKEN_EXPIRY",
         "CORS_ORIGIN",
         "BREVO_API_KEY",
         "EMAIL_USER",
